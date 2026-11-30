@@ -28,7 +28,7 @@ map('n', '<leader>q', vim.cmd.quit, { desc = 'Quit' })
 -- map('n', 'g<C-a>', 'ggVG', { desc = 'Select all' })
 -- Как альтернативу Ctrl можно использовать Alt
 -- map('n', '<A-a>', 'ggVG', { desc = 'Select all' })
--- map('n', '<leader>a', 'ggVG', { desc = 'Select all' })
+map('n', '<leader>a', 'ggVG', { desc = 'Select all' })
 -- gA свободно в неовим, в обычном вим оно делает почти то же самое, что и ga
 -- ga же показывает коды символов под курсором и фактически бесполезен
 -- map('n', 'ga', 'ggVG', { desc = 'Select all' })
@@ -45,12 +45,12 @@ map('n', '<Esc>', '<cmd>noh<cr>', { desc = 'Clear highlights' })
 -- при выделении и нажатии p, выделенный текст сохранится в регистр
 map('x', '<leader>p', [["_dP]], { desc = 'Paste without overwriting register' })
 map({ 'n', 'v' }, '<leader>d', '"_d', { desc = 'Delete without register' })
-map(
-  'n',
-  '<leader>y',
-  '<Cmd>%y+<CR>',
-  { desc = 'Yank entire file to system clipboard' }
-)
+-- map(
+--   'n',
+--   '<leader>y',
+--   '<Cmd>%y+<CR>',
+--   { desc = 'Yank entire file to system clipboard' }
+-- )
 
 -- Буферы
 -- H/L переходят по буферам вместо верха/низа экрана
@@ -61,15 +61,16 @@ map('n', '<S-Tab>', vim.cmd.bprev, { desc = 'Previous buffer' })
 
 -- Нужно придерживаться правила, согласно которому первая буква после <leader> — namespace,
 -- а вторая — действие. Например: <leader>b — Buffers, <leader>bd — Delete buffer.
+map('n', '<leader>bd', function()
+  -- `:bprev | bd` # не удаляет единственный буфер
+  local buf = vim.api.nvim_get_current_buf()
+  -- Если предыдущего буфера нет, то выполнение не останавливается
+  vim.cmd('bprevious')
+  vim.api.nvim_buf_delete(buf, {})
+end, { desc = 'Delete buffer' })
 map(
   'n',
-  '<leader>bd',
-  '<cmd>bp <bar> bd #<cr>',
-  { desc = 'Delete current buffer' }
-)
-map(
-  'n',
-  '<leader>bD',
+  '<leader>bo',
   '<cmd>%bd <bar> e # <bar> bd #<cr>',
   { desc = 'Delete other buffers' }
 )
@@ -160,21 +161,35 @@ map('v', '<', '<gv', { desc = 'Outdent' })
 -- map('n', '<cr>', '<C-]>', { desc = 'Help' })
 
 -- Search and replace
--- Замена во всех файлах: :args **/*.py | :argdo %s/\<old\>/new/g | update
--- <leader>r лучше освободить под префикс для других сочетаний
+-- :args выводит список переданных файлов через командную строку, а так же через
+-- эту команду можно открывать файлы, подменяя этот список, например, для
+-- массовой замены в файлах определенного типа:
+-- args **/*.py | :argdo %s/\<old\>/new/g | update
+-- Для  уже открытых буфферов можно использовать :bufdo, :argdo работает только
+-- с файлами-аргументами
 map(
   'n',
-  '<leader>s',
+  '<leader>sr',
   ':%s/\\<<C-r><C-w>\\>//g<Left><Left>',
-  { desc = 'Substitute: replace word under cursor' }
+  { desc = 'Replace word under cursor' }
 )
 
--- R в Visual бесполезно, можно на него повесить
 map(
   'v',
+  -- '<leader>sr',
+  -- <C-r> ничем не занят
+  -- R в Visual бесполезно, можно и на него повесить
   '<C-r>',
   [["hy:%s/<C-r>h//g<Left><Left>]],
   { desc = 'Replace selection' }
+)
+
+-- Запуск текущего файла
+map(
+  'n',
+  '<leader>rr',
+  '<cmd>update<bar>!%:p<cr>',
+  { desc = 'Run current file' }
 )
 
 -- Neovim
@@ -185,6 +200,7 @@ map(
   { desc = 'Edit Neovim config' }
 )
 
+-- В neovim 0.13 появится для этого ZR
 map('n', '<leader>R', vim.cmd.restart, { desc = 'Restart Neovim' })
 
 -- Диагностика
@@ -206,8 +222,8 @@ map(
 map('n', '<leader>co', '<cmd>copen<CR>', { desc = 'Open quickfix' })
 
 -- Сессии
-map('n', '<leader>ms', '<Cmd>mksession!<cr>', { desc = 'Save session' })
--- Сочетание для загрузки сессии не нужно, так как она автоматически грузится
+map('n', '<leader>ss', '<Cmd>mksession!<cr>', { desc = 'Save session' })
+map('n', '<leader>sl', '<Cmd>source Session.vim<cr>', { desc = 'Load session' })
 
 -- Прочее
 map('n', '<leader>tw', '<cmd>set wrap!<CR>', { desc = 'Toggle wrap' })

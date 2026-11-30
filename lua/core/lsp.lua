@@ -1,23 +1,25 @@
+-- Для диагностики используй `:checkhealth vim.lsp`
+-- `:lsp restart` — для перезагрузки
+
 -- Настройки автодополнения
 vim.opt.completeopt = {
+  'menu', -- показывать меню, если два и более вариантов
   'menuone', -- показывать меню даже с одним вариантом
+  'noinsert', -- не вставлять вариант автоматически
   'noselect', -- не выбирать первый вариант автоматически
   'fuzzy', -- использовать нечеткий поиск при фильтрации вариантов
-  'popup', -- показывать дополнительную информацию о выбранном варианте во всплывающем окне
+  'popup', -- показывать дополнительную информацию о выбранном варианте
 }
 
 local capabilities = vim.lsp.protocol.make_client_capabilities()
 
--- Эта настройка отвечает за изменение имен импортируемых файлов
--- По умолчанию она отключена
--- Эту настройку мало включить, нужно еще настроить файловый менеджер чтобы он
--- регистрировал событие после чего LSP запустит переименование, если он,
--- конечно, поддерживает его
+-- Эта настройка отвечает за отслеживание изменений файлов в рабочем пространстве.
+-- Для автоматического переименования файлов дополнительно нужна поддержка
+-- со стороны файлового менеджера и LSP-сервера.
 capabilities.workspace.didChangeWatchedFiles.dynamicRegistration = true
 
 -- Настройки для всех серверов
--- Эти настройки лишь сохранятся, а применены они будут только при подключении к
--- LSP-серверу
+-- Эти настройки применяются при подключении к LSP-серверу
 vim.lsp.config('*', { capabilities = capabilities })
 
 -- Многие отключают подсветку semantic tokens, т.к. за подсветку отвечает
@@ -74,9 +76,6 @@ vim.lsp.enable({
   -- sudo pacman -S ty
   -- 'ty',
 
-  -- sudo pacman -S pyrefly
-  -- 'pyrefly',
-
   -- sudo pacman -S basedpyright
   'basedpyright',
 
@@ -109,9 +108,8 @@ end
 
 local lsp_group = vim.api.nvim_create_augroup('LspConfig', { clear = true })
 
-local highlight_group = vim.api.nvim_create_augroup('LspHighlight', {
-  clear = false,
-})
+local highlight_group =
+  vim.api.nvim_create_augroup('LspHighlight', { clear = false })
 
 -- https://mintlify.wiki/neovim/neovim/lsp/completion
 vim.api.nvim_create_autocmd('LspAttach', {
@@ -120,54 +118,50 @@ vim.api.nvim_create_autocmd('LspAttach', {
     local client = assert(vim.lsp.get_client_by_id(args.data.client_id))
     local bufnr = args.buf
 
-    local function bufmap(modes, lhs, rhs, opts)
-      local options = type(opts) == 'string' and { desc = opts } or opts or {}
-      options = vim.tbl_extend('force', {
-        buffer = bufnr,
+    local function bufmap(lhs, rhs, opts, modes)
+      local options = vim.tbl_extend('force', {
         silent = true,
-      }, options)
-      vim.keymap.set(modes, lhs, rhs, options)
+        buffer = bufnr,
+      }, type(opts) == 'string' and { desc = opts } or opts or {})
+      vim.keymap.set(modes or 'n', lhs, rhs, options)
     end
 
-    -- Сочетания вынесем за блоки с проверками чтобы во всех буферах те были доступны
+    -- Сочетания доступны во всех буферах с подключенным LSP
     -- Об <C-x><C-o> пальцы сломаешь
-    bufmap('i', '<C-Space>', vim.lsp.completion.get, 'Trigger Completion')
+    bufmap('<C-Space>', vim.lsp.completion.get, 'Trigger Completion', 'i')
 
-    -- Сочетания для диагностики и нач-ся с gr заданы по умолчанию
-    -- Эти сочетания по умолчанию не связаны с LSP
-    bufmap('n', 'gd', vim.lsp.buf.definition, 'Go to Definition')
-    bufmap('n', 'gD', vim.lsp.buf.declaration, 'Go to Declaration')
+    -- Сочетания для перехода по коду
+    bufmap('gd', vim.lsp.buf.definition, 'Go to Definition')
+    bufmap('gD', vim.lsp.buf.declaration, 'Go to Declaration')
 
     -- Показать сигнатуру функции
-    -- На <c-s> уже висит + это сочетания используется для ввода диграфов
-    -- <c-k>12 вставит ½, см список :digraphs
-    -- bufmap('i', '<c-k>', vim.lsp.buf.signature_help, 'Signature Help')
+    -- На <C-s> уже висит + это сочетание используется для ввода диграфов
+    -- <C-k>12 вставит ½, см. список :digraphs
+    -- bufmap('<C-k>', vim.lsp.buf.signature_help, 'Signature Help', 'i')
 
     -- Подтверждение выбора по Enter, так как неудобно тянуться до <C-y>
-    bufmap('i', '<cr>', function()
+    bufmap('<cr>', function()
       return pumvisible() and '<C-y>' or '<cr>'
-    end, { expr = true })
+    end, { expr = true }, 'i')
 
-    bufmap('i', '/', function()
-      return pumvisible() and '<C-e>' or '/'
-    end, { expr = true })
+    bufmap('<Esc>', function()
+      return pumvisible() and '<C-e>' or '<Esc>'
+    end, { expr = true }, 'i')
 
-    -- <C-n> назначать не надо, так как он и так служит для вызова дополнения
-    -- keyword, если меню дополнения не открыто?
+    -- <C-n> не назначаем, так как он и так вызывает дополнение keyword,
+    -- если меню автодополнения не открыто
 
     -- Выбор вариантов по Tab и Shift-Tab
-    bufmap('i', '<Tab>', function()
+    bufmap('<Tab>', function()
       return pumvisible() and '<C-n>' or '<Tab>'
-    end, { expr = true })
+    end, { expr = true }, 'i')
 
-    -- Если на <S-Tab> в режиме редактирования повесить <C-d>, то он перестанет
-    -- работать из-за этого сочетания. Я даже через feedkeys пробовал. Что-то не
-    -- работает...
-    bufmap('i', '<S-Tab>', function()
+    -- <S-Tab> не заменяет штатное поведение Ctrl-D
+    bufmap('<S-Tab>', function()
       return pumvisible() and '<C-p>' or '<S-Tab>'
-    end, { expr = true })
+    end, { expr = true }, 'i')
 
-    bufmap('n', '<leader>th', function()
+    bufmap('<leader>th', function()
       vim.lsp.inlay_hint.enable(
         not vim.lsp.inlay_hint.is_enabled({ bufnr = bufnr }),
         { bufnr = bufnr }
@@ -175,51 +169,43 @@ vim.api.nvim_create_autocmd('LspAttach', {
     end, 'Toggle Inlay Hints')
 
     -- По умолчанию автодополнение вызывается при вводе ".", но это не очень
-    -- удобно, привычнее когда варианты автоподстановки показываются, когда
-    -- начинаешь печатать имя класса.
-    if client:supports_method('textDocument/completion') then
+    -- удобно. Показываем варианты при вводе букв, цифр, "." и "_".
+    if client:supports_method('textDocument/completion', bufnr) then
       local chars = { '.', '_' }
 
       for i = 0, 61 do
-        local base = i < 10 and 48 or i < 36 and 55 or 61 -- 0-9, A-Z, a-z
+        local base = i < 10 and 48 or i < 36 and 55 or 61
         table.insert(chars, string.char(base + i))
       end
 
-      -- Символы эти можно так посмотреть
-      -- :lua =vim.lsp.get_clients({ bufnr = 0 })[1].server_capabilities.completionProvider.triggerCharacters
-      -- `:lua =` - это краткая запись для `:lua vim.print(...)`
       client.server_capabilities.completionProvider.triggerCharacters = chars
 
       vim.lsp.completion.enable(true, client.id, bufnr, { autotrigger = true })
     end
 
     -- Inlay Hints
-    if client:supports_method('textDocument/inlayHint') then
+    if client:supports_method('textDocument/inlayHint', bufnr) then
       vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
     end
 
     -- CodeLens
     -- Поддерживается gopls (запускается через grx)
-    if client:supports_method('textDocument/codeLens') then
+    if client:supports_method('textDocument/codeLens', bufnr) then
       vim.lsp.codelens.enable(true, { bufnr = bufnr })
     end
 
     -- Linked Editing
-    -- Автоматическое переименование закрывающего тега...
-    if client:supports_method('textDocument/linkedEditingRange') then
+    -- Автоматическое переименование закрывающего тега
+    if client:supports_method('textDocument/linkedEditingRange', bufnr) then
       vim.lsp.linked_editing_range.enable(true, {
         client_id = client.id,
       })
     end
 
-    -- Document Color
-    -- Подсветка цветов для css/vue...
-    if client:supports_method('textDocument/documentColor') then
-      vim.lsp.document_color.enable(true, { bufnr = bufnr })
-    end
+    -- Подкрашивание цветов (Document Color) включено по умолчанию с 0.12
 
     -- Подсветка упоминаний символа под курсором
-    if client:supports_method('textDocument/documentHighlight') then
+    if client:supports_method('textDocument/documentHighlight', bufnr) then
       vim.api.nvim_clear_autocmds({
         group = highlight_group,
         buffer = bufnr,

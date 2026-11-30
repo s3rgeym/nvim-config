@@ -1,5 +1,6 @@
 local colors = require('utils.colors')
 
+-- Показываем строку статуса, но не отображаем режим...
 vim.o.laststatus = 3
 vim.o.showmode = false
 
@@ -88,61 +89,68 @@ api.nvim_create_autocmd('ColorScheme', {
   callback = setup_highlights,
 })
 
+--- Тип изменения файла по коду XY из `git status --porcelain=v1`.
+local function git_change_kind(xy)
+  if xy == '??' then
+    return 'untracked'
+  elseif xy:find('U') or xy == 'AA' or xy == 'DD' then
+    return 'conflicted'
+  elseif xy:find('D') then
+    return 'deleted'
+  elseif xy:find('A') then
+    return 'added'
+  end
+  return 'modified'
+end
+
 local function update_git_status(buf)
-  local conflicts = { DD = 1, AU = 1, UD = 1, UA = 1, DU = 1, AA = 1, UU = 1 }
-  local dir = vim.fs.dirname(api.nvim_buf_get_name(buf)) or '.'
   local id = (vim.b[buf].git_update_id or 0) + 1
   vim.b[buf].git_update_id = id
+
+  local dir = vim.fs.dirname(api.nvim_buf_get_name(buf)) or '.'
 
   vim.system(
     { 'git', '-C', dir, 'status', '--porcelain=v1', '--branch' },
     { text = true },
-    vim.schedule_wrap(function(r)
+    vim.schedule_wrap(function(result)
       if not api.nvim_buf_is_valid(buf) or vim.b[buf].git_update_id ~= id then
         return
       end
 
-      local branch, status = '', nil
-      if r.code == 0 then
-        status = {
+      local b = vim.b[buf]
+      b.git_branch = ''
+      b.git_status = nil
+
+      if result.code == 0 then
+        local lines = vim.split(result.stdout, '\n', { trimempty = true })
+        local head = lines[1]:sub(4) -- без "## "
+
+        if not head:find('^HEAD ') then
+          b.git_branch = head:match('^No commits yet on (.+)')
+            or head:match('^(.-)%.%.%.')
+            or head
+        end
+
+        local status = {
           added = 0,
           modified = 0,
           deleted = 0,
           untracked = 0,
           conflicted = 0,
         }
-        for line in r.stdout:gmatch('[^\r\n]+') do
-          if line:sub(1, 2) == '##' then
-            branch = line:match('^## No commits yet on (.+)')
-              or line:match('^## (.-)%.%.%.')
-              or line:match('^## (.+)$')
-            if branch:match('^HEAD ') then
-              branch = ''
-            end
-          else
-            local xy = line:sub(1, 2)
-            local key = xy == '??' and 'untracked'
-              or conflicts[xy] and 'conflicted'
-              or xy:find('D') and 'deleted'
-              or xy:find('A') and 'added'
-              or 'modified'
-            status[key] = status[key] + 1
-          end
+        for i = 2, #lines do
+          local kind = git_change_kind(lines[i]:sub(1, 2))
+          status[kind] = status[kind] + 1
         end
+        b.git_status = status
       end
 
-      vim.b[buf].git_branch = branch
-      vim.b[buf].git_status = status
       vim.cmd.redrawstatus()
     end)
   )
 end
 
-api.nvim_create_autocmd({
-  'BufEnter',
-  'FocusGained',
-  'BufWritePost',
-}, {
+api.nvim_create_autocmd({ 'BufEnter', 'FocusGained', 'BufWritePost' }, {
   group = group,
   callback = function(args)
     update_git_status(args.buf)
@@ -205,7 +213,7 @@ local function keymap()
 end
 
 local function filetype()
-  return vim.bo.filetype ~= '' and (' ' .. escape(vim.bo.filetype)) or ''
+  return vim.bo.filetype ~= '' and escape(vim.bo.filetype) or ''
 end
 
 local function encoding()
@@ -242,15 +250,15 @@ function _G.render_statusline()
       '%=',
       keymap(),
       diagnostics(),
-      lsp_clients(),
+      -- lsp_clients(),
       filetype(),
-      -- encoding(),
-      -- fileformat(),
-      -- ('%%#%s#%%*%%#%s# %%3p%%%%  %%3l:%%02c %%*'):format(sep_hl, hl),
+      encoding(),
+      fileformat(),
+      -- ('%%#%s#%%*%%#%s# %%3l:%%02c %%3p%%%% %%*'):format(sep_hl, hl),
       ('%%#%s#%%*%%#%s# %%3l:%%02c %%*'):format(sep_hl, hl),
     })
-    :filter(function(x)
-      return x ~= ''
+    :filter(function(v)
+      return v ~= ''
     end)
     :join(' ')
 end
