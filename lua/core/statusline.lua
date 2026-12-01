@@ -35,11 +35,11 @@ local DIAGNOSTICS = {
 }
 
 local GIT_CHANGES = {
-  { key = 'added', sign = '+', hl = 'DiagnosticOk' },
-  { key = 'modified', sign = '~', hl = 'DiagnosticWarn' },
-  { key = 'deleted', sign = '-', hl = 'DiagnosticError' },
-  { key = 'untracked', sign = '?', hl = 'DiagnosticInfo' },
-  { key = 'conflicted', sign = '!', hl = 'DiagnosticError' },
+  { key = 'added', sign = '', hl = 'DiagnosticOk' },
+  { key = 'modified', sign = '', hl = 'DiagnosticWarn' },
+  { key = 'deleted', sign = '', hl = 'DiagnosticError' },
+  { key = 'untracked', sign = '', hl = 'DiagnosticInfo' },
+  { key = 'conflicted', sign = '', hl = 'DiagnosticError' }, -- или ' ' / ' '
 }
 
 local function escape(value)
@@ -174,7 +174,7 @@ local function git_changes()
     local count = status[item.key]
 
     if count > 0 then
-      parts[#parts + 1] = ('%%#%s#%s%d%%*'):format(item.hl, item.sign, count)
+      parts[#parts + 1] = ('%%#%s#%s %d%%*'):format(item.hl, item.sign, count)
     end
   end
 
@@ -213,18 +213,39 @@ local function keymap()
 end
 
 local function filetype()
-  return vim.bo.filetype ~= '' and escape(vim.bo.filetype) or ''
+  local ft = vim.bo.filetype
+  if ft == '' then
+    return ''
+  end
+  -- Если установлен nvim-web-devicons, можно подставить реальную иконку файла:
+  local ok, devicons = pcall(require, 'nvim-web-devicons')
+  if ok then
+    local icon, hl = devicons.get_icon_by_filetype(ft, { default = true })
+    if icon then
+      -- Красим иконку в её стандартный цвет, а ft оставляем обычным текстом
+      if hl then
+        return ('%%#%s#%s%%* %s'):format(hl, icon, ft)
+      end
+      return ('%s %s'):format(icon, ft)
+    end
+  end
+  return ' ' .. ft
 end
 
 local function encoding()
-  return escape(
-    (vim.bo.fileencoding ~= '' and vim.bo.fileencoding) or vim.o.encoding
-  )
+  local enc = (vim.bo.fileencoding ~= '' and vim.bo.fileencoding)
+    or vim.o.encoding
+  if enc == 'utf-8' then
+    return ''
+  end
+  return escape(enc)
 end
 
 local function fileformat()
+  if not vim.bo.fileformat or vim.bo.fileformat == 'unix' then
+    return ''
+  end
   return ({
-    unix = '',
     dos = '',
     mac = '',
   })[vim.bo.fileformat] or vim.bo.fileformat
@@ -237,6 +258,7 @@ function _G.render_statusline()
   local hl = 'StatusLineMode' .. hl_name
   local sep_hl = 'StatusLineModeSep' .. hl_name
 
+  --  NORMAL  .config/nvim/init.lua  main  1 ...  lua_ls, stylua  lua  13:17 All
   return vim
     .iter({
       ('%%#%s# %s %%*%%#%s#%%*'):format(
@@ -250,12 +272,12 @@ function _G.render_statusline()
       '%=',
       keymap(),
       diagnostics(),
-      -- lsp_clients(),
+      lsp_clients(),
       filetype(),
       encoding(),
       fileformat(),
       -- ('%%#%s#%%*%%#%s# %%3l:%%02c %%3p%%%% %%*'):format(sep_hl, hl),
-      ('%%#%s#%%*%%#%s# %%3l:%%02c %%*'):format(sep_hl, hl),
+      ('%%#%s#%%*%%#%s# %%2l:%%02c %%3P %%*'):format(sep_hl, hl),
     })
     :filter(function(v)
       return v ~= ''
