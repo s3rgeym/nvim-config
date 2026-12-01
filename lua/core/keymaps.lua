@@ -15,6 +15,8 @@
 -- https://medium.com/unixification/must-have-neovim-keymaps-51c283394070
 -- https://www.reddit.com/r/neovim/comments/1h7f0bz/share_your_coolest_keymap/
 
+-- Иногда так делают и вызвают потом map.set
+-- local map = vim.keymap
 local map = vim.keymap.set
 
 -- Общие сочетания
