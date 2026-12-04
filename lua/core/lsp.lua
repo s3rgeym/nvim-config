@@ -117,7 +117,6 @@ vim.api.nvim_create_autocmd('LspAttach', {
   callback = function(args)
     local client = assert(vim.lsp.get_client_by_id(args.data.client_id))
     local bufnr = args.buf
-
     local function bufmap(lhs, rhs, opts, modes)
       local options = vim.tbl_extend('force', {
         silent = true,
@@ -161,13 +160,6 @@ vim.api.nvim_create_autocmd('LspAttach', {
       return pumvisible() and '<C-p>' or '<S-Tab>'
     end, { expr = true }, 'i')
 
-    bufmap('<leader>th', function()
-      vim.lsp.inlay_hint.enable(
-        not vim.lsp.inlay_hint.is_enabled({ bufnr = bufnr }),
-        { bufnr = bufnr }
-      )
-    end, 'Toggle Inlay Hints')
-
     -- По умолчанию автодополнение вызывается при вводе ".", но это не очень
     -- удобно. Показываем варианты при вводе букв, цифр, "." и "_".
     if client:supports_method('textDocument/completion', bufnr) then
@@ -186,13 +178,19 @@ vim.api.nvim_create_autocmd('LspAttach', {
     -- Inlay Hints
     if client:supports_method('textDocument/inlayHint', bufnr) then
       vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
+      bufmap('<leader>th', function()
+        vim.lsp.inlay_hint.enable(
+          not vim.lsp.inlay_hint.is_enabled({ bufnr = bufnr }),
+          { bufnr = bufnr }
+        )
+      end, 'Toggle Inlay Hints')
     end
 
     -- CodeLens
     -- Поддерживается gopls (запускается через grx)
-    if client:supports_method('textDocument/codeLens', bufnr) then
-      vim.lsp.codelens.enable(true, { bufnr = bufnr })
-    end
+    -- if client:supports_method('textDocument/codeLens', bufnr) then
+    --   vim.lsp.codelens.enable(true, { bufnr = bufnr })
+    -- end
 
     -- Linked Editing
     -- Автоматическое переименование закрывающего тега
@@ -202,8 +200,7 @@ vim.api.nvim_create_autocmd('LspAttach', {
       })
     end
 
-    -- Подкрашивание цветов (Document Color) включено по умолчанию с 0.12
-
+    -- Отображение hex-цветов включено по умолчанию с 0.12
     -- Подсветка упоминаний символа под курсором
     if client:supports_method('textDocument/documentHighlight', bufnr) then
       vim.api.nvim_clear_autocmds({

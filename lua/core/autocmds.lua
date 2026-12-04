@@ -112,10 +112,9 @@ vim.api.nvim_create_autocmd('BufWinEnter', {
 })
 
 -- Перенос строк в текстовых форматах (зависит от LargeFile)
-local wrap_group = vim.api.nvim_create_augroup('TextWrap', { clear = true })
-
 -- Глобально word wrap отключен, но в некоторых текстовых форматах без него
 -- сложно
+local wrap_group = vim.api.nvim_create_augroup('TextWrap', { clear = true })
 vim.api.nvim_create_autocmd('FileType', {
   group = wrap_group,
   pattern = {
@@ -151,7 +150,13 @@ vim.api.nvim_create_autocmd('FileType', {
   desc = 'Set format options',
   callback = function()
     -- По дефолту что-то типа ljcqrt.
-    vim.opt_local.formatoptions = { c = true, j = true, q = true }
+    vim.opt_local.formatoptions = {
+      j = true, -- Убирать лишний символ комментария при склейке через J
+      o = true, -- Продолжать комментарий при o / O в Normal mode
+      q = true, -- Оставить возможность выровнять комментарий вручную через gq
+      r = true, -- Продолжать комментарий при Enter в Insert mode
+      l = true, -- Не разрывать существующие длинные строки при вводе
+    }
   end,
 })
 

@@ -7,6 +7,29 @@ vim.o.showmode = false
 local api = vim.api
 local severity = vim.diagnostic.severity
 
+local GIT_BRANCH_ICON = ''
+local LSP_ICON = ''
+local KEYMAP_ICON = ''
+local FILE_DEFAULT_ICON = ''
+local FILEFORMAT_DOS_ICON = ''
+local FILEFORMAT_MAC_ICON = ''
+
+local DIAG_ERROR_ICON = ''
+local DIAG_WARN_ICON = ''
+local DIAG_INFO_ICON = ''
+local DIAG_HINT_ICON = ''
+
+local GIT_ADDED_ICON = ''
+local GIT_MODIFIED_ICON = ''
+local GIT_DELETED_ICON = ''
+local GIT_UNTRACKED_ICON = ''
+local GIT_CONFLICTED_ICON = '' -- или '' / ''
+
+local MODE_RIGHT_SEP = ' '
+local MODE_LEFT_SEP = ' '
+local SECTION_LEFT_SEP = '  '
+local SECTION_RIGHT_SEP = '  '
+
 local MODE_HIGHLIGHTS = {
   Normal = 'DiagnosticInfo',
   Insert = 'DiagnosticOk',
@@ -28,18 +51,18 @@ local MODES = {
 }
 
 local DIAGNOSTICS = {
-  { severity = severity.ERROR, icon = '', hl = 'DiagnosticError' },
-  { severity = severity.WARN, icon = '', hl = 'DiagnosticWarn' },
-  { severity = severity.INFO, icon = '', hl = 'DiagnosticInfo' },
-  { severity = severity.HINT, icon = '', hl = 'DiagnosticHint' },
+  { severity = severity.ERROR, icon = DIAG_ERROR_ICON, hl = 'DiagnosticError' },
+  { severity = severity.WARN, icon = DIAG_WARN_ICON, hl = 'DiagnosticWarn' },
+  { severity = severity.INFO, icon = DIAG_INFO_ICON, hl = 'DiagnosticInfo' },
+  { severity = severity.HINT, icon = DIAG_HINT_ICON, hl = 'DiagnosticHint' },
 }
 
 local GIT_CHANGES = {
-  { key = 'added', sign = '', hl = 'DiagnosticOk' },
-  { key = 'modified', sign = '', hl = 'DiagnosticWarn' },
-  { key = 'deleted', sign = '', hl = 'DiagnosticError' },
-  { key = 'untracked', sign = '', hl = 'DiagnosticInfo' },
-  { key = 'conflicted', sign = '', hl = 'DiagnosticError' }, -- или ' ' / ' '
+  { key = 'added', sign = GIT_ADDED_ICON, hl = 'DiagnosticOk' },
+  { key = 'modified', sign = GIT_MODIFIED_ICON, hl = 'DiagnosticWarn' },
+  { key = 'deleted', sign = GIT_DELETED_ICON, hl = 'DiagnosticError' },
+  { key = 'untracked', sign = GIT_UNTRACKED_ICON, hl = 'DiagnosticInfo' },
+  { key = 'conflicted', sign = GIT_CONFLICTED_ICON, hl = 'DiagnosticError' },
 }
 
 local function escape(value)
@@ -157,24 +180,22 @@ api.nvim_create_autocmd({ 'BufEnter', 'FocusGained', 'BufWritePost' }, {
   end,
 })
 
-local function git_branch()
+local function git()
   local branch = vim.b.git_branch or ''
-  return branch ~= '' and (' %s'):format(escape(branch)) or ''
-end
-
-local function git_changes()
   local status = vim.b.git_status
+  local parts = {}
 
-  if not status then
-    return ''
+  if branch ~= '' then
+    parts[#parts + 1] = ('%s %s'):format(GIT_BRANCH_ICON, escape(branch))
   end
 
-  local parts = {}
-  for _, item in ipairs(GIT_CHANGES) do
-    local count = status[item.key]
+  if status then
+    for _, item in ipairs(GIT_CHANGES) do
+      local count = status[item.key]
 
-    if count > 0 then
-      parts[#parts + 1] = ('%%#%s#%s %d%%*'):format(item.hl, item.sign, count)
+      if count > 0 then
+        parts[#parts + 1] = ('%%#%s#%s %d%%*'):format(item.hl, item.sign, count)
+      end
     end
   end
 
@@ -203,13 +224,14 @@ local function lsp_clients()
     names[#names + 1] = escape(client.name)
   end
 
-  return #names > 0 and ' ' .. table.concat(names, ', ') or ''
+  return #names > 0 and ('%s %s'):format(LSP_ICON, table.concat(names, ', '))
+    or ''
 end
 
 local function keymap()
   local name = vim.bo.iminsert == 1 and (vim.b.keymap_name or vim.bo.keymap)
     or ''
-  return name ~= '' and '  ' .. escape(name) or ''
+  return name ~= '' and ('%s %s'):format(KEYMAP_ICON, escape(name)) or ''
 end
 
 local function filetype()
@@ -229,7 +251,7 @@ local function filetype()
       return ('%s %s'):format(icon, ft)
     end
   end
-  return ' ' .. ft
+  return ('%s %s'):format(FILE_DEFAULT_ICON, ft)
 end
 
 local function encoding()
@@ -246,43 +268,56 @@ local function fileformat()
     return ''
   end
   return ({
-    dos = '',
-    mac = '',
+    dos = FILEFORMAT_DOS_ICON,
+    mac = FILEFORMAT_MAC_ICON,
   })[vim.bo.fileformat] or vim.bo.fileformat
+end
+
+local function join(sections, sep)
+  return vim
+    .iter(sections)
+    :filter(function(v)
+      return v ~= ''
+    end)
+    :join(sep)
 end
 
 function _G.render_statusline()
   local raw_mode = api.nvim_get_mode().mode
-  local mode = MODES[raw_mode:sub(1, 1)]
-  local hl_name = mode and mode.hl or 'Other'
-  local hl = 'StatusLineMode' .. hl_name
-  local sep_hl = 'StatusLineModeSep' .. hl_name
+  local mode_info = MODES[raw_mode:sub(1, 1)]
+  local mode_suffix = mode_info and mode_info.hl or 'Other'
+  local mode_hl = 'StatusLineMode' .. mode_suffix
+  local mode_sep_hl = 'StatusLineModeSep' .. mode_suffix
 
-  --  NORMAL  .config/nvim/init.lua  main  1 ...  lua_ls, stylua  lua  13:17 All
-  return vim
-    .iter({
-      ('%%#%s# %s %%*%%#%s#%%*'):format(
-        hl,
-        mode and mode.label or raw_mode,
-        sep_hl
-      ),
-      '%<%f%m%r', -- Замени %f на %t, если нужно только имя файла
-      git_branch(),
-      git_changes(),
-      '%=',
-      keymap(),
-      diagnostics(),
-      lsp_clients(),
-      filetype(),
-      encoding(),
-      fileformat(),
-      -- ('%%#%s#%%*%%#%s# %%3l:%%02c %%3p%%%% %%*'):format(sep_hl, hl),
-      ('%%#%s#%%*%%#%s# %%2l:%%02c %%3P %%*'):format(sep_hl, hl),
-    })
-    :filter(function(v)
-      return v ~= ''
-    end)
-    :join(' ')
+  local mode = ('%%#%s# %s %%*%%#%s#%s%%*'):format(
+    mode_hl,
+    mode_info and mode_info.label or raw_mode,
+    mode_sep_hl,
+    MODE_RIGHT_SEP
+  )
+
+  local left = join({
+    git(),
+    '%<%f%m%r', -- Замени %f на %t, если нужно только имя файла
+    diagnostics(),
+  }, '%#Comment#' .. SECTION_LEFT_SEP .. '%*')
+
+  local right = join({
+    keymap(),
+    lsp_clients(),
+    filetype(),
+    encoding(),
+    fileformat(),
+    '%P',
+  }, '%#Comment#' .. SECTION_RIGHT_SEP .. '%*')
+
+  local position = ('%%#%s#%s%%*%%#%s# %%l:%%02c %%*'):format(
+    mode_sep_hl,
+    MODE_LEFT_SEP,
+    mode_hl
+  )
+
+  return table.concat({ mode, left, '%=', right, position })
 end
 
 -- %{% ... %} в отличии от %{ ... } дополнительно разбирает форматирование

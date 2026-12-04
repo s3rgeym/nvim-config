@@ -47,12 +47,12 @@ map('n', '<Esc>', '<cmd>noh<cr>', { desc = 'Clear highlights' })
 -- при выделении и нажатии p, выделенный текст сохранится в регистр
 map('x', '<leader>p', [["_dP]], { desc = 'Paste without overwriting register' })
 map({ 'n', 'v' }, '<leader>d', '"_d', { desc = 'Delete without register' })
--- map(
---   'n',
---   '<leader>y',
---   '<Cmd>%y+<CR>',
---   { desc = 'Yank entire file to system clipboard' }
--- )
+map(
+  'n',
+  '<leader>y',
+  '<Cmd>%y+<CR>',
+  { desc = 'Yank entire file to system clipboard' }
+)
 
 -- Буферы
 -- H/L переходят по буферам вместо верха/низа экрана
