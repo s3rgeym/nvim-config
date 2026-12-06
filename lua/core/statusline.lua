@@ -140,7 +140,7 @@ end
 
 local function git_branch()
   local name = vim.b.git_branch
-  return name and ('%s %s'):format(GIT_BRANCH_ICON, escape(name)) or ''
+  return ('%s %s'):format(GIT_BRANCH_ICON, escape(name or 'no branch'))
 end
 
 local function diagnostics()
@@ -236,12 +236,11 @@ function _G.render_statusline()
   return table.concat({
     hl(mode_hl, ' ' .. (mode and mode.label or raw_mode) .. ' '),
     hl(edge_hl, MODE_RIGHT_SEP),
-    hl('StatusLineBranch', project()),
+    hl('StatusLineBranch', ' ' .. git_branch() .. ' '),
     hl('StatusLineEdgeSep', MODE_RIGHT_SEP),
     ' ',
     join_nonempty({
       '%<%f%m%r',
-      git_branch(),
       diagnostics(),
     }, ' ' .. hl('Comment', SECTION_LEFT_SEP) .. ' '),
     ' %= ',
