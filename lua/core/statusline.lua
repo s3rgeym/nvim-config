@@ -1,5 +1,4 @@
 local colors = require('utils.colors')
-local git = require('utils.git')
 local join_nonempty = require('utils.common').join_nonempty
 
 -- Показываем строку статуса, но не отображаем режим...
@@ -108,29 +107,39 @@ api.nvim_create_autocmd('ColorScheme', {
   callback = setup_highlights,
 })
 
-local git_branch_request = 0
+local git_seq = 0
 
 api.nvim_create_autocmd({ 'BufEnter', 'DirChanged' }, {
   group = group,
   callback = function(args)
     local buf = args.buf
-    git_branch_request = git_branch_request + 1
-    local request = git_branch_request
     local path = api.nvim_buf_get_name(buf)
-    local dir = vim.fn.isdirectory(path) == 1 and path
-      or vim.fn.filereadable(path) == 1 and vim.fs.dirname(path)
-      or vim.fn.getcwd()
+    local dir = vim.fs.dirname(path)
+    dir = vim.fn.isdirectory(dir) == 1 and dir or vim.fn.getcwd()
 
-    git.get_branch(function(branch)
-      if
-        request == git_branch_request
-        and api.nvim_buf_is_valid(buf)
-        and vim.b[buf].git_branch ~= branch
-      then
-        vim.b[buf].git_branch = branch
-        vim.cmd.redrawstatus()
+    git_seq = git_seq + 1
+    local cur = git_seq
+
+    vim.system(
+      { 'git', 'branch', '--show-current' },
+      { text = true, cwd = dir },
+      function(res)
+        if res.code ~= 0 then
+          return
+        end
+        local branch = vim.trim(res.stdout)
+        vim.schedule(function()
+          if
+            cur == git_seq
+            and api.nvim_buf_is_valid(buf)
+            and vim.b[buf].git_branch ~= branch
+          then
+            vim.b[buf].git_branch = branch
+            vim.cmd.redrawstatus()
+          end
+        end)
       end
-    end, dir)
+    )
   end,
 })
 
