@@ -104,7 +104,9 @@ api.nvim_create_autocmd({ 'BufEnter', 'DirChanged' }, {
     git_branch_request = git_branch_request + 1
     local request = git_branch_request
     local path = api.nvim_buf_get_name(buf)
-    local dir = path ~= '' and vim.fs.dirname(path) or vim.fn.getcwd()
+    local dir = vim.fn.isdirectory(path) == 1 and path
+      or vim.fn.filereadable(path) == 1 and vim.fs.dirname(path)
+      or vim.fn.getcwd()
 
     git.get_branch(function(branch)
       if

@@ -10,7 +10,7 @@ function M.get_branch(callback, cwd)
     { 'git', 'branch', '--show-current' },
     { text = true, cwd = cwd },
     function(res)
-      local branch = vim.trim(res.stdout)
+      local branch = res.code == 0 and vim.trim(res.stdout) or nil
       vim.schedule(function()
         callback(branch ~= '' and branch or nil)
       end)
