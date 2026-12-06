@@ -118,19 +118,17 @@ api.nvim_create_autocmd({ 'BufEnter', 'DirChanged' }, {
     dir = vim.fn.isdirectory(dir) == 1 and dir or vim.fn.getcwd()
 
     git_seq = git_seq + 1
-    local cur = git_seq
+    local cur_seq = git_seq
 
     vim.system(
       { 'git', 'branch', '--show-current' },
       { text = true, cwd = dir },
       function(res)
-        if res.code ~= 0 then
-          return
-        end
-        local branch = vim.trim(res.stdout)
+        local branch = res.code == 0 and vim.trim(res.stdout) or ''
+
         vim.schedule(function()
           if
-            cur == git_seq
+            cur_seq == git_seq
             and api.nvim_buf_is_valid(buf)
             and vim.b[buf].git_branch ~= branch
           then
@@ -148,8 +146,8 @@ local function escape(value)
 end
 
 local function git_branch()
-  local name = vim.b.git_branch
-  return name and ('%s %s'):format(GIT_BRANCH_ICON, escape(name)) or ''
+  local name = vim.b.git_branch or ''
+  return name ~= '' and ('%s %s'):format(GIT_BRANCH_ICON, escape(name)) or ''
 end
 
 local function diagnostics()
