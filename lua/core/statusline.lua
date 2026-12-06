@@ -65,20 +65,20 @@ local function setup_highlights()
     link = false,
   })
 
-  local pmenusel = api.nvim_get_hl(0, {
-    name = 'PmenuSel',
-    link = false,
-  })
+  -- local pmenusel = api.nvim_get_hl(0, {
+  --   name = 'PmenuSel',
+  --   link = false,
+  -- })
 
   local normal_fg = normal.fg or 0xffffff
   local normal_bg = normal.bg or 0x000000
 
-  api.nvim_set_hl(0, 'StatusLineBranch', { link = 'PmenuSel' })
-  api.nvim_set_hl(0, 'StatusLinePosition', { link = 'PmenuSel' })
-  api.nvim_set_hl(0, 'StatusLineEdgeSep', {
-    fg = pmenusel.bg,
-    bg = statusline.bg,
-  })
+  -- api.nvim_set_hl(0, 'StatusLineBranch', { link = 'PmenuSel' })
+  -- api.nvim_set_hl(0, 'StatusLinePosition', { link = 'PmenuSel' })
+  -- api.nvim_set_hl(0, 'StatusLineEdgeSep', {
+  --   fg = pmenusel.bg,
+  --   bg = statusline.bg,
+  -- })
 
   for name, source in pairs(MODE_HIGHLIGHTS) do
     local background = api.nvim_get_hl(0, {
@@ -94,7 +94,7 @@ local function setup_highlights()
 
     api.nvim_set_hl(0, 'StatusLine' .. name .. 'Sep', background and {
       fg = background,
-      bg = pmenusel.bg,
+      bg = statusline.bg,
     } or {})
   end
 end
@@ -231,30 +231,28 @@ function _G.render_statusline()
 
   local prefix = 'StatusLine' .. (mode and mode.hl or 'Other')
   local mode_hl = prefix .. 'Mode'
-  local edge_hl = prefix .. 'Sep'
+  local sep_hl = prefix .. 'Sep'
 
   return table.concat({
     hl(mode_hl, ' ' .. (mode and mode.label or raw_mode) .. ' '),
-    hl(edge_hl, MODE_RIGHT_SEP),
-    hl('StatusLineBranch', ' ' .. git_branch() .. ' '),
-    hl('StatusLineEdgeSep', MODE_RIGHT_SEP),
+    hl(sep_hl, MODE_RIGHT_SEP),
     ' ',
     join_nonempty({
+      git_branch(),
       '%<%f%m%r',
       diagnostics(),
     }, ' ' .. hl('Comment', SECTION_LEFT_SEP) .. ' '),
-    ' %= ',
+    '%= ',
     join_nonempty({
       keymap(),
       lsp_clients(),
       filetype(),
       encoding(),
       fileformat(),
+      '%P',
     }, ' ' .. hl('Comment', SECTION_RIGHT_SEP) .. ' '),
     ' ',
-    hl('StatusLineEdgeSep', MODE_LEFT_SEP),
-    hl('StatusLinePosition', ' %P '),
-    hl(edge_hl, MODE_LEFT_SEP),
+    hl(sep_hl, MODE_LEFT_SEP),
     hl(mode_hl, ' %l:%02c '),
   })
 end
