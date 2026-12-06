@@ -1,4 +1,5 @@
 local colors = require('utils.colors')
+local git = require('utils.git')
 
 -- Показываем строку статуса, но не отображаем режим...
 vim.o.laststatus = 3
@@ -7,7 +8,7 @@ vim.o.showmode = false
 local api = vim.api
 local severity = vim.diagnostic.severity
 
-local GIT_BRANCH_ICON = ''
+local GIT_BRANCH_ICON = ''
 local LSP_ICON = ''
 local KEYMAP_ICON = ''
 local FILE_DEFAULT_ICON = ''
@@ -19,16 +20,10 @@ local DIAG_WARN_ICON = ''
 local DIAG_INFO_ICON = ''
 local DIAG_HINT_ICON = ''
 
-local GIT_ADDED_ICON = ''
-local GIT_MODIFIED_ICON = ''
-local GIT_DELETED_ICON = ''
-local GIT_UNTRACKED_ICON = ''
-local GIT_CONFLICTED_ICON = '' -- или '' / ''
-
-local MODE_RIGHT_SEP = ' '
-local MODE_LEFT_SEP = ' '
-local SECTION_LEFT_SEP = '  '
-local SECTION_RIGHT_SEP = '  '
+local MODE_RIGHT_SEP = ''
+local MODE_LEFT_SEP = ''
+local SECTION_LEFT_SEP = ''
+local SECTION_RIGHT_SEP = ''
 
 local MODE_HIGHLIGHTS = {
   Normal = 'DiagnosticInfo',
@@ -57,18 +52,6 @@ local DIAGNOSTICS = {
   { severity = severity.HINT, icon = DIAG_HINT_ICON, hl = 'DiagnosticHint' },
 }
 
-local GIT_CHANGES = {
-  { key = 'added', sign = GIT_ADDED_ICON, hl = 'DiagnosticOk' },
-  { key = 'modified', sign = GIT_MODIFIED_ICON, hl = 'DiagnosticWarn' },
-  { key = 'deleted', sign = GIT_DELETED_ICON, hl = 'DiagnosticError' },
-  { key = 'untracked', sign = GIT_UNTRACKED_ICON, hl = 'DiagnosticInfo' },
-  { key = 'conflicted', sign = GIT_CONFLICTED_ICON, hl = 'DiagnosticError' },
-}
-
-local function escape(value)
-  return (value:gsub('%%', '%%%%'))
-end
-
 local function setup_highlights()
   local normal = api.nvim_get_hl(0, {
     name = 'Normal',
@@ -90,13 +73,13 @@ local function setup_highlights()
       link = false,
     }).fg
 
-    api.nvim_set_hl(0, 'StatusLineMode' .. name, background and {
+    api.nvim_set_hl(0, 'StlMode' .. name, background and {
       fg = colors.get_more_contrast(background, normal_fg, normal_bg),
       bg = background,
       bold = true,
     } or {})
 
-    api.nvim_set_hl(0, 'StatusLineModeSep' .. name, background and {
+    api.nvim_set_hl(0, 'StlModeSep' .. name, background and {
       fg = background,
       bg = statusline_bg,
     } or {})
@@ -112,94 +95,37 @@ api.nvim_create_autocmd('ColorScheme', {
   callback = setup_highlights,
 })
 
---- Тип изменения файла по коду XY из `git status --porcelain=v1`.
-local function git_change_kind(xy)
-  if xy == '??' then
-    return 'untracked'
-  elseif xy:find('U') or xy == 'AA' or xy == 'DD' then
-    return 'conflicted'
-  elseif xy:find('D') then
-    return 'deleted'
-  elseif xy:find('A') then
-    return 'added'
-  end
-  return 'modified'
-end
+local git_branch_request = 0
 
-local function update_git_status(buf)
-  local id = (vim.b[buf].git_update_id or 0) + 1
-  vim.b[buf].git_update_id = id
-
-  local dir = vim.fs.dirname(api.nvim_buf_get_name(buf)) or '.'
-
-  vim.system(
-    { 'git', '-C', dir, 'status', '--porcelain=v1', '--branch' },
-    { text = true },
-    vim.schedule_wrap(function(result)
-      if not api.nvim_buf_is_valid(buf) or vim.b[buf].git_update_id ~= id then
-        return
-      end
-
-      local b = vim.b[buf]
-      b.git_branch = ''
-      b.git_status = nil
-
-      if result.code == 0 then
-        local lines = vim.split(result.stdout, '\n', { trimempty = true })
-        local head = lines[1]:sub(4) -- без "## "
-
-        if not head:find('^HEAD ') then
-          b.git_branch = head:match('^No commits yet on (.+)')
-            or head:match('^(.-)%.%.%.')
-            or head
-        end
-
-        local status = {
-          added = 0,
-          modified = 0,
-          deleted = 0,
-          untracked = 0,
-          conflicted = 0,
-        }
-        for i = 2, #lines do
-          local kind = git_change_kind(lines[i]:sub(1, 2))
-          status[kind] = status[kind] + 1
-        end
-        b.git_status = status
-      end
-
-      vim.cmd.redrawstatus()
-    end)
-  )
-end
-
-api.nvim_create_autocmd({ 'BufEnter', 'FocusGained', 'BufWritePost' }, {
+api.nvim_create_autocmd({ 'BufEnter', 'DirChanged' }, {
   group = group,
   callback = function(args)
-    update_git_status(args.buf)
+    local buf = args.buf
+    git_branch_request = git_branch_request + 1
+    local request = git_branch_request
+    local path = api.nvim_buf_get_name(buf)
+    local dir = path ~= '' and vim.fs.dirname(path) or vim.fn.getcwd()
+
+    git.get_branch(function(branch)
+      if
+        request == git_branch_request
+        and api.nvim_buf_is_valid(buf)
+        and vim.b[buf].git_branch ~= branch
+      then
+        vim.b[buf].git_branch = branch
+        vim.cmd.redrawstatus()
+      end
+    end, dir)
   end,
 })
 
-local function git()
-  local branch = vim.b.git_branch or ''
-  local status = vim.b.git_status
-  local parts = {}
+local function escape(value)
+  return (value:gsub('%%', '%%%%'))
+end
 
-  if branch ~= '' then
-    parts[#parts + 1] = ('%s %s'):format(GIT_BRANCH_ICON, escape(branch))
-  end
-
-  if status then
-    for _, item in ipairs(GIT_CHANGES) do
-      local count = status[item.key]
-
-      if count > 0 then
-        parts[#parts + 1] = ('%%#%s#%s %d%%*'):format(item.hl, item.sign, count)
-      end
-    end
-  end
-
-  return table.concat(parts, ' ')
+local function git_branch()
+  local name = vim.b.git_branch
+  return name and ('%s %s'):format(GIT_BRANCH_ICON, escape(name)) or ''
 end
 
 local function diagnostics()
@@ -273,21 +199,25 @@ local function fileformat()
   })[vim.bo.fileformat] or vim.bo.fileformat
 end
 
-local function join(sections, sep)
-  return vim
-    .iter(sections)
-    :filter(function(v)
-      return v ~= ''
-    end)
-    :join(sep)
+local function join(parts, separator)
+  return table.concat(
+    vim
+      .iter(parts)
+      :filter(function(part)
+        return part ~= ''
+      end)
+      :totable(),
+    separator
+  )
 end
 
 function _G.render_statusline()
   local raw_mode = api.nvim_get_mode().mode
   local mode_info = MODES[raw_mode:sub(1, 1)]
   local mode_suffix = mode_info and mode_info.hl or 'Other'
-  local mode_hl = 'StatusLineMode' .. mode_suffix
-  local mode_sep_hl = 'StatusLineModeSep' .. mode_suffix
+
+  local mode_hl = 'StlMode' .. mode_suffix
+  local mode_sep_hl = 'StlModeSep' .. mode_suffix
 
   local mode = ('%%#%s# %s %%*%%#%s#%s%%*'):format(
     mode_hl,
@@ -296,20 +226,20 @@ function _G.render_statusline()
     MODE_RIGHT_SEP
   )
 
-  local left = join({
-    git(),
-    '%<%f%m%r', -- Замени %f на %t, если нужно только имя файла
+  local left = {
+    git_branch(),
+    '%<%f%m%r',
     diagnostics(),
-  }, '%#Comment#' .. SECTION_LEFT_SEP .. '%*')
+  }
 
-  local right = join({
+  local right = {
     keymap(),
-    lsp_clients(),
+    -- lsp_clients(),
     filetype(),
     encoding(),
     fileformat(),
     '%P',
-  }, '%#Comment#' .. SECTION_RIGHT_SEP .. '%*')
+  }
 
   local position = ('%%#%s#%s%%*%%#%s# %%l:%%02c %%*'):format(
     mode_sep_hl,
@@ -317,7 +247,16 @@ function _G.render_statusline()
     mode_hl
   )
 
-  return table.concat({ mode, left, '%=', right, position })
+  local left_sep = ' %#Comment#' .. SECTION_LEFT_SEP .. '%* '
+  local right_sep = ' %#Comment#' .. SECTION_RIGHT_SEP .. '%* '
+
+  return table.concat({
+    mode,
+    join(left, left_sep),
+    '%=',
+    join(right, right_sep),
+    position,
+  }, ' ')
 end
 
 -- %{% ... %} в отличии от %{ ... } дополнительно разбирает форматирование

@@ -149,13 +149,16 @@ vim.api.nvim_create_autocmd('FileType', {
   group = formatoptions_group,
   desc = 'Set format options',
   callback = function()
-    -- По дефолту что-то типа ljcqrt.
-    vim.opt_local.formatoptions = {
-      j = true, -- Убирать лишний символ комментария при склейке через J
-      o = true, -- Продолжать комментарий при o / O в Normal mode
-      q = true, -- Оставить возможность выровнять комментарий вручную через gq
-      r = true, -- Продолжать комментарий при Enter в Insert mode
-      l = true, -- Не разрывать существующие длинные строки при вводе
+    -- vim.opt_local.formatoptions:append('l')
+    -- vim.opt_local.formatoptions:append('o')
+    -- vim.opt_local.formatoptions:append('r')
+    -- лучше прямо прописать опции, которые получатся
+    vim.opt.formatoptions = {
+      c = true,
+      j = true,
+      o = true,
+      q = true,
+      r = true,
     }
   end,
 })

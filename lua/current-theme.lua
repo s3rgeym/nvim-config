@@ -1,1 +1,1 @@
-return "nightfox"
+return "tokyonight-night"
