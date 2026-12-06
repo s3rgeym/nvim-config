@@ -1,5 +1,6 @@
 local colors = require('utils.colors')
 local git = require('utils.git')
+local join_nonempty = require('utils.common').join_nonempty
 
 -- Показываем строку статуса, но не отображаем режим...
 vim.o.laststatus = 3
@@ -8,6 +9,7 @@ vim.o.showmode = false
 local api = vim.api
 local severity = vim.diagnostic.severity
 
+local PROJECT_ICON = '󰉋'
 local GIT_BRANCH_ICON = ''
 local LSP_ICON = ''
 local KEYMAP_ICON = ''
@@ -63,9 +65,20 @@ local function setup_highlights()
     link = false,
   })
 
+  local pmenusel = api.nvim_get_hl(0, {
+    name = 'PmenuSel',
+    link = false,
+  })
+
   local normal_fg = normal.fg or 0xffffff
   local normal_bg = normal.bg or 0x000000
-  local statusline_bg = statusline.bg or normal_bg
+
+  api.nvim_set_hl(0, 'StatusLineBranch', { link = 'PmenuSel' })
+  api.nvim_set_hl(0, 'StatusLinePosition', { link = 'PmenuSel' })
+  api.nvim_set_hl(0, 'StatusLineEdgeSep', {
+    fg = pmenusel.bg,
+    bg = statusline.bg,
+  })
 
   for name, source in pairs(MODE_HIGHLIGHTS) do
     local background = api.nvim_get_hl(0, {
@@ -73,15 +86,15 @@ local function setup_highlights()
       link = false,
     }).fg
 
-    api.nvim_set_hl(0, 'StlMode' .. name, background and {
+    api.nvim_set_hl(0, 'StatusLine' .. name .. 'Mode', background and {
       fg = colors.get_more_contrast(background, normal_fg, normal_bg),
       bg = background,
       bold = true,
     } or {})
 
-    api.nvim_set_hl(0, 'StlModeSep' .. name, background and {
+    api.nvim_set_hl(0, 'StatusLine' .. name .. 'Sep', background and {
       fg = background,
-      bg = statusline_bg,
+      bg = pmenusel.bg,
     } or {})
   end
 end
@@ -201,64 +214,50 @@ local function fileformat()
   })[vim.bo.fileformat] or vim.bo.fileformat
 end
 
-local function join(parts, separator)
-  return table.concat(
-    vim
-      .iter(parts)
-      :filter(function(part)
-        return part ~= ''
-      end)
-      :totable(),
-    separator
+local function hl(group_name, text)
+  return '%#' .. group_name .. '#' .. text .. '%*'
+end
+
+local function project()
+  return (' %s %s '):format(
+    PROJECT_ICON,
+    vim.fn.fnamemodify(vim.fn.getcwd(), ':t')
   )
 end
 
 function _G.render_statusline()
   local raw_mode = api.nvim_get_mode().mode
-  local mode_info = MODES[raw_mode:sub(1, 1)]
-  local mode_suffix = mode_info and mode_info.hl or 'Other'
+  local mode = MODES[raw_mode:sub(1, 1)]
 
-  local mode_hl = 'StlMode' .. mode_suffix
-  local mode_sep_hl = 'StlModeSep' .. mode_suffix
-
-  local mode = ('%%#%s# %s %%*%%#%s#%s%%*'):format(
-    mode_hl,
-    mode_info and mode_info.label or raw_mode,
-    mode_sep_hl,
-    MODE_RIGHT_SEP
-  )
-
-  local left = {
-    git_branch(),
-    '%<%f%m%r',
-    diagnostics(),
-  }
-
-  local right = {
-    keymap(),
-    -- lsp_clients(),
-    filetype(),
-    encoding(),
-    fileformat(),
-    '%P',
-  }
-
-  local position = ('%%#%s#%s%%*%%#%s# %%l:%%02c %%*'):format(
-    mode_sep_hl,
-    MODE_LEFT_SEP,
-    mode_hl
-  )
-
-  local left_sep = ' %#Comment#' .. SECTION_LEFT_SEP .. '%* '
-  local right_sep = ' %#Comment#' .. SECTION_RIGHT_SEP .. '%* '
+  local prefix = 'StatusLine' .. (mode and mode.hl or 'Other')
+  local mode_hl = prefix .. 'Mode'
+  local edge_hl = prefix .. 'Sep'
 
   return table.concat({
-    mode,
-    join(left, left_sep),
-    '%=',
-    join(right, right_sep),
-    position,
-  }, ' ')
+    hl(mode_hl, ' ' .. (mode and mode.label or raw_mode) .. ' '),
+    hl(edge_hl, MODE_RIGHT_SEP),
+    hl('StatusLineBranch', project()),
+    hl('StatusLineEdgeSep', MODE_RIGHT_SEP),
+    ' ',
+    join_nonempty({
+      '%<%f%m%r',
+      git_branch(),
+      diagnostics(),
+    }, ' ' .. hl('Comment', SECTION_LEFT_SEP) .. ' '),
+    ' %= ',
+    join_nonempty({
+      keymap(),
+      lsp_clients(),
+      filetype(),
+      encoding(),
+      fileformat(),
+    }, ' ' .. hl('Comment', SECTION_RIGHT_SEP) .. ' '),
+    ' ',
+    hl('StatusLineEdgeSep', MODE_LEFT_SEP),
+    hl('StatusLinePosition', ' %P '),
+    hl(edge_hl, MODE_LEFT_SEP),
+    hl(mode_hl, ' %l:%02c '),
+  })
 end
 
 -- %{% ... %} в отличии от %{ ... } дополнительно разбирает форматирование
