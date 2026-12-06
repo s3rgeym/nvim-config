@@ -140,7 +140,7 @@ end
 
 local function git_branch()
   local name = vim.b.git_branch
-  return ('%s %s'):format(GIT_BRANCH_ICON, escape(name or 'no branch'))
+  return name and ('%s %s'):format(GIT_BRANCH_ICON, escape(name)) or ''
 end
 
 local function diagnostics()
