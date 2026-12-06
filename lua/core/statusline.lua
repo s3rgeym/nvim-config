@@ -107,28 +107,29 @@ api.nvim_create_autocmd('ColorScheme', {
   callback = setup_highlights,
 })
 
-local git_seq = 0
+local git_seqs = {}
 
 api.nvim_create_autocmd({ 'BufEnter', 'DirChanged' }, {
   group = group,
   callback = function(args)
     local buf = args.buf
-    local path = api.nvim_buf_get_name(buf)
-    local dir = vim.fs.dirname(path)
+    local name = api.nvim_buf_get_name(buf)
+    local dir = vim.fs.dirname(name)
     dir = vim.fn.isdirectory(dir) == 1 and dir or vim.fn.getcwd()
 
-    git_seq = git_seq + 1
-    local cur_seq = git_seq
+    local cur_seq = (git_seqs[buf] or 0) + 1
+    git_seqs[buf] = cur_seq
 
     vim.system(
       { 'git', 'branch', '--show-current' },
       { text = true, cwd = dir },
       function(res)
-        local branch = res.code == 0 and vim.trim(res.stdout) or ''
+        local branch = (res.code == 0 and res.stdout) and vim.trim(res.stdout)
+          or ''
 
         vim.schedule(function()
           if
-            cur_seq == git_seq
+            cur_seq == git_seqs[buf]
             and api.nvim_buf_is_valid(buf)
             and vim.b[buf].git_branch ~= branch
           then
