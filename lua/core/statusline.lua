@@ -1,5 +1,5 @@
 local colors = require('utils.colors')
-local join_nonempty = require('utils.common').join_nonempty
+local format = require('utils.format')
 
 -- Показываем строку статуса, но не отображаем режим...
 vim.o.laststatus = 3
@@ -8,23 +8,20 @@ vim.o.showmode = false
 local api = vim.api
 local severity = vim.diagnostic.severity
 
-local PROJECT_ICON = '󰉋'
 local GIT_BRANCH_ICON = ''
-local LSP_ICON = ''
+-- local LSP_ICON = ''
+local LSP_ICON = ''
 local KEYMAP_ICON = ''
 local FILE_DEFAULT_ICON = ''
-local FILEFORMAT_DOS_ICON = ''
-local FILEFORMAT_MAC_ICON = ''
+local FORMAT_DOS_ICON = ''
+local FORMAT_MAC_ICON = ''
 
-local DIAG_ERROR_ICON = ''
-local DIAG_WARN_ICON = ''
-local DIAG_INFO_ICON = ''
-local DIAG_HINT_ICON = ''
+local DIAGNOSTIC_ERROR_ICON = ''
+local DIAGNOSTIC_WARN_ICON = ''
+local DIAGNOSTIC_INFO_ICON = ''
+local DIAGNOSTIC_HINT_ICON = ''
 
-local MODE_RIGHT_SEP = ''
-local MODE_LEFT_SEP = ''
-local SECTION_LEFT_SEP = ''
-local SECTION_RIGHT_SEP = ''
+local SECTION_SEP = '│'
 
 local MODE_HIGHLIGHTS = {
   Normal = 'DiagnosticInfo',
@@ -47,20 +44,31 @@ local MODES = {
 }
 
 local DIAGNOSTICS = {
-  { severity = severity.ERROR, icon = DIAG_ERROR_ICON, hl = 'DiagnosticError' },
-  { severity = severity.WARN, icon = DIAG_WARN_ICON, hl = 'DiagnosticWarn' },
-  { severity = severity.INFO, icon = DIAG_INFO_ICON, hl = 'DiagnosticInfo' },
-  { severity = severity.HINT, icon = DIAG_HINT_ICON, hl = 'DiagnosticHint' },
+  {
+    severity = severity.ERROR,
+    icon = DIAGNOSTIC_ERROR_ICON,
+    hl = 'DiagnosticError',
+  },
+  {
+    severity = severity.WARN,
+    icon = DIAGNOSTIC_WARN_ICON,
+    hl = 'DiagnosticWarn',
+  },
+  {
+    severity = severity.INFO,
+    icon = DIAGNOSTIC_INFO_ICON,
+    hl = 'DiagnosticInfo',
+  },
+  {
+    severity = severity.HINT,
+    icon = DIAGNOSTIC_HINT_ICON,
+    hl = 'DiagnosticHint',
+  },
 }
 
 local function setup_highlights()
   local normal = api.nvim_get_hl(0, {
     name = 'Normal',
-    link = false,
-  })
-
-  local statusline = api.nvim_get_hl(0, {
-    name = 'StatusLine',
     link = false,
   })
 
@@ -74,10 +82,8 @@ local function setup_highlights()
 
   -- api.nvim_set_hl(0, 'StatusLineBranch', { link = 'PmenuSel' })
   -- api.nvim_set_hl(0, 'StatusLinePosition', { link = 'PmenuSel' })
-  -- api.nvim_set_hl(0, 'StatusLineEdgeSep', {
-  --   fg = pmenusel.bg,
-  --   bg = statusline.bg,
-  -- })
+
+  api.nvim_set_hl(0, 'StatusLineSep', { link = 'NonText' })
 
   for name, source in pairs(MODE_HIGHLIGHTS) do
     local background = api.nvim_get_hl(0, {
@@ -85,15 +91,10 @@ local function setup_highlights()
       link = false,
     }).fg
 
-    api.nvim_set_hl(0, 'StatusLine' .. name .. 'Mode', background and {
+    api.nvim_set_hl(0, 'StatusLineMode' .. name, background and {
       fg = colors.get_more_contrast(background, normal_fg, normal_bg),
       bg = background,
       bold = true,
-    } or {})
-
-    api.nvim_set_hl(0, 'StatusLine' .. name .. 'Sep', background and {
-      fg = background,
-      bg = statusline.bg,
     } or {})
   end
 end
@@ -107,43 +108,46 @@ api.nvim_create_autocmd('ColorScheme', {
   callback = setup_highlights,
 })
 
-local git_seqs = {}
+local function update_git_branch(buf)
+  local name = api.nvim_buf_get_name(buf)
+  local dir = vim.fs.dirname(name)
+  dir = vim.fn.isdirectory(dir) == 1 and dir or vim.fn.getcwd()
+
+  local seq = (vim.b[buf].git_branch_seq or 0) + 1
+  vim.b[buf].git_branch_seq = seq
+
+  vim.system(
+    { 'git', 'branch', '--show-current' },
+    { text = true, cwd = dir },
+    function(res)
+      local branch = (res.code == 0 and res.stdout) and vim.trim(res.stdout)
+        or ''
+
+      vim.schedule(function()
+        if api.nvim_buf_is_valid(buf) and vim.b[buf].git_branch_seq == seq then
+          if vim.b[buf].git_branch ~= branch then
+            vim.b[buf].git_branch = branch
+            vim.cmd.redrawstatus()
+          end
+        end
+      end)
+    end
+  )
+end
 
 api.nvim_create_autocmd({ 'BufEnter', 'DirChanged' }, {
   group = group,
   callback = function(args)
-    local buf = args.buf
-    local name = api.nvim_buf_get_name(buf)
-    local dir = vim.fs.dirname(name)
-    dir = vim.fn.isdirectory(dir) == 1 and dir or vim.fn.getcwd()
-
-    local cur_seq = (git_seqs[buf] or 0) + 1
-    git_seqs[buf] = cur_seq
-
-    vim.system(
-      { 'git', 'branch', '--show-current' },
-      { text = true, cwd = dir },
-      function(res)
-        local branch = (res.code == 0 and res.stdout) and vim.trim(res.stdout)
-          or ''
-
-        vim.schedule(function()
-          if
-            cur_seq == git_seqs[buf]
-            and api.nvim_buf_is_valid(buf)
-            and vim.b[buf].git_branch ~= branch
-          then
-            vim.b[buf].git_branch = branch
-            vim.cmd.redrawstatus()
-          end
-        end)
-      end
-    )
+    update_git_branch(args.buf)
   end,
 })
 
 local function escape(value)
   return (value:gsub('%%', '%%%%'))
+end
+
+local function hl(group_name, text)
+  return '%#' .. group_name .. '#' .. text .. '%*'
 end
 
 local function git_branch()
@@ -191,11 +195,11 @@ local function filetype()
   -- Если установлен nvim-web-devicons, можно подставить реальную иконку файла:
   local ok, devicons = pcall(require, 'nvim-web-devicons')
   if ok then
-    local icon, hl = devicons.get_icon_by_filetype(ft, { default = true })
+    local icon, icon_hl = devicons.get_icon_by_filetype(ft, { default = true })
     if icon then
       -- Красим иконку в её стандартный цвет, а ft оставляем обычным текстом
-      if hl then
-        return ('%%#%s#%s%%* %s'):format(hl, icon, ft)
+      if icon_hl then
+        return ('%%#%s#%s%%* %s'):format(icon_hl, icon, ft)
       end
       return ('%s %s'):format(icon, ft)
     end
@@ -213,56 +217,38 @@ local function encoding()
 end
 
 local function fileformat()
-  if not vim.bo.fileformat or vim.bo.fileformat == 'unix' then
-    return ''
-  end
   return ({
-    dos = FILEFORMAT_DOS_ICON,
-    mac = FILEFORMAT_MAC_ICON,
-  })[vim.bo.fileformat] or vim.bo.fileformat
-end
-
-local function hl(group_name, text)
-  return '%#' .. group_name .. '#' .. text .. '%*'
-end
-
-local function project()
-  return (' %s %s '):format(
-    PROJECT_ICON,
-    vim.fn.fnamemodify(vim.fn.getcwd(), ':t')
-  )
+    -- unix = FORMAT_UNIX_ICON,
+    dos = FORMAT_DOS_ICON,
+    mac = FORMAT_MAC_ICON,
+  })[vim.bo.fileformat] or ''
 end
 
 function _G.render_statusline()
   local raw_mode = api.nvim_get_mode().mode
-  local mode = MODES[raw_mode:sub(1, 1)]
+  local mode_info = MODES[raw_mode:sub(1, 1)]
+  local mode_hl = 'StatusLineMode' .. (mode_info and mode_info.hl or 'Other')
+  local mode_label = mode_info and mode_info.label or raw_mode
+  local mode = hl(mode_hl, ' ' .. mode_label .. ' ')
+  local position = hl(mode_hl, ' %l:%02c ')
+  local sep = ' ' .. hl('StatusLineSep', SECTION_SEP) .. ' '
 
-  local prefix = 'StatusLine' .. (mode and mode.hl or 'Other')
-  local mode_hl = prefix .. 'Mode'
-  local sep_hl = prefix .. 'Sep'
+  local left = format.join_nonempty({
+    git_branch(),
+    '%<%f%m%r',
+    diagnostics(),
+  }, sep)
 
-  return table.concat({
-    hl(mode_hl, ' ' .. (mode and mode.label or raw_mode) .. ' '),
-    hl(sep_hl, MODE_RIGHT_SEP),
-    ' ',
-    join_nonempty({
-      git_branch(),
-      '%<%f%m%r',
-      diagnostics(),
-    }, ' ' .. hl('Comment', SECTION_LEFT_SEP) .. ' '),
-    '%= ',
-    join_nonempty({
-      keymap(),
-      lsp_clients(),
-      filetype(),
-      encoding(),
-      fileformat(),
-      '%P',
-    }, ' ' .. hl('Comment', SECTION_RIGHT_SEP) .. ' '),
-    ' ',
-    hl(sep_hl, MODE_LEFT_SEP),
-    hl(mode_hl, ' %l:%02c '),
-  })
+  local right = format.join_nonempty({
+    keymap(),
+    lsp_clients(),
+    filetype(),
+    encoding(),
+    fileformat(),
+    '%P',
+  }, sep)
+
+  return table.concat({ mode, ' ', left, '%= ', right, ' ', position })
 end
 
 -- %{% ... %} в отличии от %{ ... } дополнительно разбирает форматирование

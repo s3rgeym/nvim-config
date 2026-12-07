@@ -10,7 +10,7 @@ vim.pack.add({
   { src = 'https://github.com/rebelot/kanagawa.nvim' },
   { src = 'https://github.com/rose-pine/neovim', name = 'rose-pine' },
   { src = 'https://github.com/sainnhe/everforest' },
-  -- { src = 'https://github.com/sainnhe/gruvbox-material' },
+  { src = 'https://github.com/sainnhe/gruvbox-material' },
   -- Какая-то кривая
   -- { src = 'https://github.com/craftzdog/solarized-osaka.nvim' },
   -- { src = 'https://github.com/marko-cerovac/material.nvim' },
