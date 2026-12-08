@@ -243,11 +243,12 @@ end
 function _G.render_statusline()
   return strings.join_nonempty({
     mode(),
-    filename(),
-    modified(),
-    readonly(),
     git_branch(),
     diagnostics(),
+    readonly(),
+    -- Пихаем левее имени файла все что важнее показать чем имя файла
+    filename(),
+    modified(),
     '%=',
     keymap(),
     -- Он не особо нужен этот список клиентов, так как они вручную включаются
