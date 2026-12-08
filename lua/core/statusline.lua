@@ -241,23 +241,27 @@ local function readonly()
 end
 
 function _G.render_statusline()
-  return strings.join_nonempty({
-    mode(),
-    git_branch(),
-    diagnostics(),
-    readonly(),
-    -- Пихаем левее имени файла все что важнее показать чем имя файла
-    filename(),
-    modified(),
-    '%=',
-    keymap(),
-    -- Он не особо нужен этот список клиентов, так как они вручную включаются
-    -- lsp_clients(),
-    filetype(),
-    fileformat(),
-    encoding(),
-    position(),
-  }, ' ')
+  local ok, statusline = pcall(function()
+    return strings.join_nonempty({
+      mode(),
+      git_branch(),
+      diagnostics(),
+      readonly(),
+      -- Пихаем левее имени файла все что важнее показать чем имя файла
+      filename(),
+      modified(),
+      '%=',
+      keymap(),
+      -- Он не особо нужен этот список клиентов, так как они вручную включаются
+      -- lsp_clients(),
+      filetype(),
+      fileformat(),
+      encoding(),
+      position(),
+    }, ' ')
+  end)
+
+  return ok and statusline or ''
 end
 
 -- %{% ... %} в отличии от %{ ... } дополнительно разбирает форматирование
