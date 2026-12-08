@@ -1,7 +1,7 @@
 ## Минималистичный конфиг Neovim
 
 <p align="center">
-  <img width="75%" src="https://github.com/user-attachments/assets/9dbf70d4-7b41-4b95-ac85-756baf28696d" />
+  <img width="75%" alt="image" src="https://github.com/user-attachments/assets/0cfcd994-52cf-474e-bd4d-39d0d856a192" />
 </p>
 
 ### Описание
@@ -15,7 +15,7 @@
 - Neovim 0.12 или новее.
 - [Nerd Font](https://www.nerdfonts.com/) для иконок и специальных символов
   либо установленный
-  фолбечный пакет с Nerd-глифами `ttf-nerd-fonts-symbols-common`. На скриншотах — `ZedMono NFM`; он есть в стандартном репозитории Arch.
+  фолбечный пакет с Nerd-глифами `ttf-nerd-fonts-symbols-common`. На скриншотах — <s>`ZedMono NFM`</s> `Victor Mono`; он есть в стандартном репозитории Arch.
 - `fzf` и `ripgrep` для поиска по файлам и их содержимому.
 
 ### Основа
