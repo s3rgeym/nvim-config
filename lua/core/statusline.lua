@@ -19,7 +19,7 @@ local DIAGNOSTIC_WARN_ICON = ''
 local DIAGNOSTIC_INFO_ICON = ''
 local DIAGNOSTIC_HINT_ICON = ''
 
-local SECTION_SEP = '│'
+-- local SECTION_SEP = '│'
 
 local MODE_HIGHLIGHTS = {
   Normal = 'DiagnosticInfo',
@@ -85,7 +85,7 @@ local function setup_highlights()
   local normal_fg = normal.fg or 0xffffff
   local normal_bg = normal.bg or 0x000000
 
-  api.nvim_set_hl(0, 'StatusLineSep', { link = 'NonText' })
+  -- api.nvim_set_hl(0, 'StatusLineSep', { link = 'NonText' })
 
   for prefix, source in pairs(MODE_HIGHLIGHTS) do
     local background = api.nvim_get_hl(0, {
@@ -203,8 +203,7 @@ end
 
 local function encoding()
   local enc = vim.bo.fileencoding ~= '' and vim.bo.fileencoding or vim.o.encoding
-
-  return enc ~= 'utf-8' and escape(enc) or ''
+  return enc ~= 'utf-8' and escape(enc:upper()) or ''
 end
 
 local function fileformat()
@@ -225,28 +224,25 @@ local function mode()
 end
 
 local function position()
-  return hl('StatusLineMode' .. mode_info().hl, ' %l:%02c ')
+  return hl('StatusLineMode' .. mode_info().hl, ' %P %l:%02c ')
 end
 
 function _G.render_statusline()
-  local sep = ' ' .. hl('StatusLineSep', SECTION_SEP) .. ' '
-
-  local left = strings.join_nonempty({
+  return strings.join_nonempty({
+    mode(),
     git_branch(),
     '%<%f%m%r',
     diagnostics(),
-  }, sep)
-
-  local right = strings.join_nonempty({
+    '%=',
     keymap(),
-    lsp_clients(),
+    -- Он не особо нужен этот список клиентов, так как они вручную включаются
+    -- lsp_clients(),
     filetype(),
     encoding(),
     fileformat(),
-    '%P',
-  }, sep)
-
-  return table.concat({ mode(), ' ', left, '%= ', right, ' ', position() })
+    -- '%P',
+    position(),
+  }, ' ')
 end
 
 -- %{% ... %} в отличии от %{ ... } дополнительно разбирает форматирование

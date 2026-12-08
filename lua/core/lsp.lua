@@ -230,3 +230,19 @@ vim.api.nvim_create_autocmd('LspAttach', {
     end
   end,
 })
+
+-- Не вижу смысла показывать список клиентов в строке статуса
+-- Поэтому просто команду для их вывода добавил
+vim.api.nvim_create_user_command('LspClients', function()
+  local names = vim
+    .iter(vim.lsp.get_clients({ bufnr = 0 }))
+    :map(function(client)
+      return client.name
+    end)
+    :totable()
+
+  vim.notify(
+    string.format('Active LSP clients: %s', #names > 0 and table.concat(names, ', ') or 'none'),
+    vim.log.levels.INFO
+  )
+end, {})
