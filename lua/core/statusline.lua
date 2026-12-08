@@ -1,6 +1,5 @@
 local colors = require('utils.colors')
 local strings = require('utils.strings')
-local devicons_ok, devicons = pcall(require, 'nvim-web-devicons')
 
 vim.o.laststatus = 3
 vim.o.showmode = false
@@ -186,6 +185,8 @@ local function filetype()
   if ft == '' then
     return ''
   end
+
+  local devicons_ok, devicons = pcall(require, 'nvim-web-devicons')
 
   if devicons_ok then
     local icon, icon_hl = devicons.get_icon_by_filetype(ft, {
