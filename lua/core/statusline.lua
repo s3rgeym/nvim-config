@@ -87,13 +87,13 @@ local function setup_highlights()
 
   -- api.nvim_set_hl(0, 'StatusLineSep', { link = 'NonText' })
 
-  for prefix, source in pairs(MODE_HIGHLIGHTS) do
+  for name, source in pairs(MODE_HIGHLIGHTS) do
     local background = api.nvim_get_hl(0, {
       name = source,
       link = false,
     }).fg
 
-    api.nvim_set_hl(0, 'StatusLineMode' .. prefix, background and {
+    api.nvim_set_hl(0, 'StatusLineMode' .. name, background and {
       fg = colors.get_more_contrast(background, normal_fg, normal_bg),
       bg = background,
       bold = true,
@@ -174,7 +174,8 @@ local function lsp_clients()
 end
 
 local function keymap()
-  local name = vim.bo.iminsert == 1 and (vim.b.keymap_name or vim.bo.keymap) or ''
+  local name = vim.bo.iminsert == 1 and (vim.b.keymap_name or vim.bo.keymap)
+    or ''
 
   return segment(KEYMAP_ICON, escape(name))
 end
@@ -202,8 +203,9 @@ local function filetype()
 end
 
 local function encoding()
-  local enc = vim.bo.fileencoding ~= '' and vim.bo.fileencoding or vim.o.encoding
-  return enc ~= 'utf-8' and escape(enc:upper()) or ''
+  local enc = vim.bo.fileencoding ~= '' and vim.bo.fileencoding
+    or vim.o.encoding
+  return enc ~= 'utf-8' and escape(enc) or ''
 end
 
 local function fileformat()
@@ -230,16 +232,16 @@ end
 function _G.render_statusline()
   return strings.join_nonempty({
     mode(),
-    git_branch(),
     '%<%f%m%r',
+    git_branch(),
     diagnostics(),
     '%=',
     keymap(),
     -- Он не особо нужен этот список клиентов, так как они вручную включаются
     -- lsp_clients(),
     filetype(),
-    encoding(),
     fileformat(),
+    encoding(),
     -- '%P',
     position(),
   }, ' ')

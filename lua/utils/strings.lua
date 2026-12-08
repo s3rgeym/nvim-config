@@ -5,15 +5,13 @@ function M.is_empty(s)
 end
 
 function M.join_nonempty(parts, separator)
-  return table.concat(
-    vim
-      .iter(parts)
-      :filter(function(part)
-        return part ~= ''
-      end)
-      :totable(),
-    separator
-  )
+  local rv = {}
+  for _, part in pairs(parts) do
+    if not M.is_empty(part) then
+      table.insert(rv, part)
+    end
+  end
+  return table.concat(rv, separator)
 end
 
 return M
