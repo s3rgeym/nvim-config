@@ -7,19 +7,18 @@ vim.o.showmode = false
 local api = vim.api
 local severity = vim.diagnostic.severity
 
-local GIT_BRANCH_ICON = ''
-local LSP_ICON = ''
-local KEYMAP_ICON = ''
+local DIAGNOSTIC_ERROR_ICON = ''
+local DIAGNOSTIC_HINT_ICON = ''
+local DIAGNOSTIC_INFO_ICON = ''
+local DIAGNOSTIC_WARN_ICON = ''
 local FILE_DEFAULT_ICON = ''
+local FILE_LOCKED_ICON = '󰌾'
+local FILE_MODIFIED_ICON = '●'
 local FORMAT_DOS_ICON = ''
 local FORMAT_MAC_ICON = ''
-
-local DIAGNOSTIC_ERROR_ICON = ''
-local DIAGNOSTIC_WARN_ICON = ''
-local DIAGNOSTIC_INFO_ICON = ''
-local DIAGNOSTIC_HINT_ICON = ''
-
--- local SECTION_SEP = '│'
+local GIT_BRANCH_ICON = ''
+local KEYMAP_ICON = ''
+local LSP_ICON = ''
 
 local MODE_HIGHLIGHTS = {
   Normal = 'DiagnosticInfo',
@@ -229,10 +228,24 @@ local function position()
   return hl('StatusLineMode' .. mode_info().hl, ' %P %l:%02c ')
 end
 
+local function filename()
+  return '%<%f'
+end
+
+local function modified()
+  return vim.bo.modified and hl('DiagnosticWarn', FILE_MODIFIED_ICON) or ''
+end
+
+local function readonly()
+  return vim.bo.readonly and hl('DiagnosticError', FILE_LOCKED_ICON) or ''
+end
+
 function _G.render_statusline()
   return strings.join_nonempty({
     mode(),
-    '%<%f%m%r',
+    filename(),
+    modified(),
+    readonly(),
     git_branch(),
     diagnostics(),
     '%=',
@@ -242,7 +255,6 @@ function _G.render_statusline()
     filetype(),
     fileformat(),
     encoding(),
-    -- '%P',
     position(),
   }, ' ')
 end
