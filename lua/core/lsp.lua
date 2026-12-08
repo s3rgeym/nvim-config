@@ -108,8 +108,7 @@ end
 
 local lsp_group = vim.api.nvim_create_augroup('LspConfig', { clear = true })
 
-local highlight_group =
-  vim.api.nvim_create_augroup('LspHighlight', { clear = false })
+local highlight_group = vim.api.nvim_create_augroup('LspHighlight', { clear = false })
 
 -- https://mintlify.wiki/neovim/neovim/lsp/completion
 vim.api.nvim_create_autocmd('LspAttach', {
@@ -150,14 +149,23 @@ vim.api.nvim_create_autocmd('LspAttach', {
     -- <C-n> не назначаем, так как он и так вызывает дополнение keyword,
     -- если меню автодополнения не открыто
 
-    -- Выбор вариантов по Tab и Shift-Tab
+    -- Выбор вариантов по Tab и Shift-Tab, а если меню закрыто, то прыжок по сниппету
     bufmap('<Tab>', function()
-      return pumvisible() and '<C-n>' or '<Tab>'
+      if pumvisible() then
+        return '<C-n>'
+      elseif vim.snippet.active({ direction = 1 }) then
+        return '<Cmd>lua vim.snippet.jump(1)<CR>'
+      end
+      return '<Tab>'
     end, { expr = true }, 'i')
 
-    -- <S-Tab> не заменяет штатное поведение Ctrl-D
     bufmap('<S-Tab>', function()
-      return pumvisible() and '<C-p>' or '<S-Tab>'
+      if pumvisible() then
+        return '<C-p>'
+      elseif vim.snippet.active({ direction = -1 }) then
+        return '<Cmd>lua vim.snippet.jump(-1)<CR>'
+      end
+      return '<S-Tab>'
     end, { expr = true }, 'i')
 
     -- По умолчанию автодополнение вызывается при вводе ".", но это не очень

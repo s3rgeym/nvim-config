@@ -1,5 +1,5 @@
 local colors = require('utils.colors')
-local format = require('utils.string')
+local strings = require('utils.strings')
 local devicons_ok, devicons = pcall(require, 'nvim-web-devicons')
 
 vim.o.laststatus = 3
@@ -175,8 +175,7 @@ local function lsp_clients()
 end
 
 local function keymap()
-  local name = vim.bo.iminsert == 1 and (vim.b.keymap_name or vim.bo.keymap)
-    or ''
+  local name = vim.bo.iminsert == 1 and (vim.b.keymap_name or vim.bo.keymap) or ''
 
   return segment(KEYMAP_ICON, escape(name))
 end
@@ -202,8 +201,7 @@ local function filetype()
 end
 
 local function encoding()
-  local enc = vim.bo.fileencoding ~= '' and vim.bo.fileencoding
-    or vim.o.encoding
+  local enc = vim.bo.fileencoding ~= '' and vim.bo.fileencoding or vim.o.encoding
 
   return enc ~= 'utf-8' and escape(enc) or ''
 end
@@ -215,24 +213,30 @@ local function fileformat()
   })[vim.bo.fileformat] or ''
 end
 
+local function mode_info()
+  local mode = api.nvim_get_mode().mode
+  return MODES[mode:sub(1, 1)] or { label = mode:upper(), hl = 'Other' }
+end
+
+local function mode()
+  local info = mode_info()
+  return hl('StatusLineMode' .. info.hl, ' ' .. info.label .. ' ')
+end
+
+local function position()
+  return hl('StatusLineMode' .. mode_info().hl, ' %l:%02c ')
+end
+
 function _G.render_statusline()
-  local raw_mode = api.nvim_get_mode().mode
-  local mode_info = MODES[raw_mode:sub(0, 1)]
-  local mode_hl = 'StatusLineMode' .. (mode_info and mode_info.hl or 'Other')
-  local mode = hl(
-    mode_hl,
-    ' ' .. (mode_info and mode_info.label or raw_mode:upper()) .. ' '
-  )
-  local position = hl(mode_hl, ' %l:%02c ')
   local sep = ' ' .. hl('StatusLineSep', SECTION_SEP) .. ' '
 
-  local left = format.join_nonempty({
+  local left = strings.join_nonempty({
     git_branch(),
     '%<%f%m%r',
     diagnostics(),
   }, sep)
 
-  local right = format.join_nonempty({
+  local right = strings.join_nonempty({
     keymap(),
     lsp_clients(),
     filetype(),
@@ -241,7 +245,7 @@ function _G.render_statusline()
     '%P',
   }, sep)
 
-  return table.concat({ mode, ' ', left, '%= ', right, ' ', position })
+  return table.concat({ mode(), ' ', left, '%= ', right, ' ', position() })
 end
 
 -- %{% ... %} в отличии от %{ ... } дополнительно разбирает форматирование
