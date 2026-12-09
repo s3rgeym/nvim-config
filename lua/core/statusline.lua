@@ -229,6 +229,7 @@ local function position()
 end
 
 local function filename()
+  -- %t только имя файла, %F — полный путь
   return '%<%f'
 end
 
@@ -241,27 +242,26 @@ local function readonly()
 end
 
 function _G.render_statusline()
-  local ok, statusline = pcall(function()
-    return strings.join_nonempty({
-      mode(),
-      git_branch(),
-      diagnostics(),
-      readonly(),
-      -- Пихаем левее имени файла все что важнее показать чем имя файла
-      filename(),
-      modified(),
-      '%=',
-      keymap(),
-      -- Он не особо нужен этот список клиентов, так как они вручную включаются
-      -- lsp_clients(),
-      filetype(),
-      fileformat(),
-      encoding(),
-      position(),
-    }, ' ')
-  end)
+  -- local ok, statusline = pcall(function()
+  return strings.join_nonempty({
+    mode(),
+    git_branch(),
+    filename(),
+    readonly(),
+    modified(),
+    diagnostics(),
+    '%=',
+    keymap(),
+    -- Он не особо нужен этот список клиентов, так как они вручную включаются
+    -- lsp_clients(),
+    filetype(),
+    fileformat(),
+    encoding(),
+    position(),
+  }, ' ')
+  -- end)
 
-  return ok and statusline or ''
+  -- return ok and statusline or ''
 end
 
 -- %{% ... %} в отличии от %{ ... } дополнительно разбирает форматирование
