@@ -160,7 +160,7 @@ local function encoding()
   local enc = vim.bo.fileencoding ~= '' and vim.bo.fileencoding
     or vim.o.encoding
   local fmt = vim.bo.fileformat ~= '' and vim.bo.fileformat or vim.o.fileformat
-  return string.format(' %s[%s] ', enc, fmt)
+  return (' %s[%s] '):format(enc, fmt)
 end
 
 local function position()
