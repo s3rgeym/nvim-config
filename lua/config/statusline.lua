@@ -83,6 +83,7 @@ local function diagnostics()
       hl = 'DiagnosticHint',
     },
   }
+
   local counts = vim.diagnostic.count(0)
   local parts = {}
 
