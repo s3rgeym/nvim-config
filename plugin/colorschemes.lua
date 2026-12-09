@@ -2,7 +2,8 @@ vim.pack.add({
   { src = 'https://github.com/EdenEast/nightfox.nvim' },
   { src = 'https://github.com/Mofiqul/dracula.nvim' },
   -- { src = 'https://github.com/Mofiqul/vscode.nvim' },
-  -- Встроенная есть
+  -- В новом неовим появилась встроенная одноименная тема, но в нет комментариев
+  -- курсивом
   { src = 'https://github.com/catppuccin/nvim', name = 'catppuccin' },
   { src = 'https://github.com/folke/tokyonight.nvim' },
   { src = 'https://github.com/navarasu/onedark.nvim' },
@@ -13,8 +14,8 @@ vim.pack.add({
   { src = 'https://github.com/sainnhe/gruvbox-material' },
   -- Какая-то кривая
   -- { src = 'https://github.com/craftzdog/solarized-osaka.nvim' },
-  -- { src = 'https://github.com/marko-cerovac/material.nvim' },
-  -- { src = 'https://github.com/nyoom-engineering/oxocarbon.nvim' },
+  { src = 'https://github.com/marko-cerovac/material.nvim' },
+  { src = 'https://github.com/nyoom-engineering/oxocarbon.nvim' },
   -- Сломана
   -- { src = 'https://github.com/olimorris/onedarkpro.nvim' },
 })

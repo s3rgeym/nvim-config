@@ -1,8 +1,3 @@
-vim.o.laststatus = 3
--- Курсор меняется в зависимости от режима, поэтому в отображении режима нет
--- никакого смысла
-vim.o.showmode = false
-
 local api = vim.api
 local severity = vim.diagnostic.severity
 
@@ -169,8 +164,8 @@ function _G.render_statusline()
   -- local ok, statusline = pcall(function()
   return table.concat({
     git_branch(),
-    diagnostics(),
     filename(),
+    diagnostics(),
     '%=',
     keymap(),
     -- Он не особо нужен этот список клиентов, так как они вручную включаются

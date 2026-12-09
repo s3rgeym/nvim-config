@@ -11,15 +11,15 @@ require('nvim-treesitter-textobjects').setup({
   },
 })
 
--- Как запомнить: around/inner function/class
-vim.keymap.set({ 'x', 'o' }, 'af', function()
+-- Как запомнить: around/inner method/class
+vim.keymap.set({ 'x', 'o' }, 'am', function()
   require('nvim-treesitter-textobjects.select').select_textobject(
     '@function.outer',
     'textobjects'
   )
 end)
 
-vim.keymap.set({ 'x', 'o' }, 'if', function()
+vim.keymap.set({ 'x', 'o' }, 'im', function()
   require('nvim-treesitter-textobjects.select').select_textobject(
     '@function.inner',
     'textobjects'
@@ -40,7 +40,7 @@ vim.keymap.set({ 'x', 'o' }, 'ic', function()
   )
 end)
 
-vim.keymap.set({ 'n', 'x', 'o' }, ']f', function()
+vim.keymap.set({ 'n', 'x', 'o' }, ']m', function()
   require('nvim-treesitter-textobjects.move').goto_next_start(
     '@function.outer',
     'textobjects'
@@ -54,7 +54,7 @@ vim.keymap.set({ 'n', 'x', 'o' }, ']]', function()
   )
 end)
 
-vim.keymap.set({ 'n', 'x', 'o' }, ']F', function()
+vim.keymap.set({ 'n', 'x', 'o' }, ']M', function()
   require('nvim-treesitter-textobjects.move').goto_next_end(
     '@function.outer',
     'textobjects'
@@ -68,7 +68,7 @@ vim.keymap.set({ 'n', 'x', 'o' }, '][', function()
   )
 end)
 
-vim.keymap.set({ 'n', 'x', 'o' }, '[f', function()
+vim.keymap.set({ 'n', 'x', 'o' }, '[m', function()
   require('nvim-treesitter-textobjects.move').goto_previous_start(
     '@function.outer',
     'textobjects'
@@ -82,7 +82,7 @@ vim.keymap.set({ 'n', 'x', 'o' }, '[[', function()
   )
 end)
 
-vim.keymap.set({ 'n', 'x', 'o' }, '[F', function()
+vim.keymap.set({ 'n', 'x', 'o' }, '[M', function()
   require('nvim-treesitter-textobjects.move').goto_previous_end(
     '@function.outer',
     'textobjects'
