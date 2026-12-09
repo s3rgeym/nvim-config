@@ -12,13 +12,11 @@ local DIAGNOSTIC_HINT_ICON = ''
 local DIAGNOSTIC_INFO_ICON = ''
 local DIAGNOSTIC_WARN_ICON = ''
 local FILE_DEFAULT_ICON = ''
-local FILE_LOCKED_ICON = '󰌾'
-local FILE_MODIFIED_ICON = '●'
-local FORMAT_DOS_ICON = ''
-local FORMAT_MAC_ICON = ''
 local GIT_BRANCH_ICON = ''
 local KEYMAP_ICON = ''
 local LSP_ICON = ''
+local MODIFIED_ICON = '●'
+local READONLY_ICON = '󰌾'
 
 local MODE_HIGHLIGHTS = {
   Normal = 'DiagnosticInfo',
@@ -69,10 +67,6 @@ end
 
 local function hl(group, value)
   return '%#' .. group .. '#' .. value .. '%*'
-end
-
-local function segment(icon, value)
-  return value ~= '' and (icon .. ' ' .. value) or ''
 end
 
 local function setup_highlights()
@@ -144,7 +138,8 @@ api.nvim_create_autocmd({ 'BufEnter', 'DirChanged' }, {
 })
 
 local function git_branch()
-  return segment(GIT_BRANCH_ICON, escape(vim.b.git_branch or ''))
+  return strings.is_empty(vim.b.git_branch) and ''
+    or (' %s %s '):format(GIT_BRANCH_ICON, escape(vim.b.git_branch))
 end
 
 local function diagnostics()
@@ -159,7 +154,7 @@ local function diagnostics()
     end
   end
 
-  return table.concat(parts, ' ')
+  return #parts > 0 and (' ' .. table.concat(parts, ' ') .. ' ') or ''
 end
 
 local function lsp_clients()
@@ -169,50 +164,49 @@ local function lsp_clients()
     names[#names + 1] = escape(client.name)
   end
 
-  return segment(LSP_ICON, table.concat(names, ', '))
+  if #names == 0 then
+    return ''
+  end
+
+  return (' %s %s '):format(LSP_ICON, table.concat(names, ', '))
 end
 
 local function keymap()
   local name = vim.bo.iminsert == 1 and (vim.b.keymap_name or vim.bo.keymap)
     or ''
 
-  return segment(KEYMAP_ICON, escape(name))
+  return name ~= '' and (' %s %s '):format(KEYMAP_ICON, escape(name)) or ''
 end
 
 local function filetype()
   local ft = vim.bo.filetype
-
   if ft == '' then
     return ''
   end
 
-  local devicons_ok, devicons = pcall(require, 'nvim-web-devicons')
+  local icon, icon_hl = FILE_DEFAULT_ICON, nil
 
-  if devicons_ok then
-    local icon, icon_hl = devicons.get_icon_by_filetype(ft, {
-      default = true,
-    })
-
-    if icon then
-      return (icon_hl and hl(icon_hl, icon) or icon) .. ' ' .. ft
+  local ok, devicons = pcall(require, 'nvim-web-devicons')
+  if ok then
+    local dev_icon, dev_hl =
+      devicons.get_icon_by_filetype(ft, { default = true })
+    if dev_icon then
+      icon, icon_hl = dev_icon, dev_hl
     end
   end
 
-  return FILE_DEFAULT_ICON .. ' ' .. ft
+  if icon_hl then
+    icon = hl(icon_hl, icon)
+  end
+
+  return (' %s %s '):format(icon, escape(ft))
 end
 
-local function encoding()
-  local enc = vim.bo.fileencoding ~= '' and vim.bo.fileencoding
-    or vim.o.encoding
-  return enc ~= 'utf-8' and escape(enc) or ''
-end
-
-local function fileformat()
-  return ({
-    dos = FORMAT_DOS_ICON,
-    mac = FORMAT_MAC_ICON,
-  })[vim.bo.fileformat] or ''
-end
+-- local function encoding()
+--   local enc = vim.bo.fileencoding ~= '' and vim.bo.fileencoding
+--     or vim.o.encoding
+--   return enc ~= 'utf-8' and (' ' .. escape(enc) .. ' ') or ''
+-- end
 
 local function mode_info()
   local mode = api.nvim_get_mode().mode
@@ -224,41 +218,48 @@ local function mode()
   return hl('StatusLineMode' .. info.hl, ' ' .. info.label .. ' ')
 end
 
-local function position()
-  return hl('StatusLineMode' .. mode_info().hl, ' %P %l:%02c ')
+local function linecol()
+  return hl('StatusLineMode' .. mode_info().hl, ' %l:%02c ')
 end
 
 local function filename()
-  -- %t только имя файла, %F — полный путь
-  return '%<%f'
+  -- %f — путь, как он был передан при открытии, %t — только имя, %F — полный путь
+  -- %< — точка, с которой строка обрезается, если не хватает ширины
+  local bo = vim.bo
+  local parts = { ' %<%f' }
+
+  if bo.modified then
+    parts[#parts + 1] = hl('DiagnosticWarn', ' ' .. MODIFIED_ICON)
+  end
+
+  if bo.readonly or not bo.modifiable then
+    parts[#parts + 1] = hl('DiagnosticError', ' ' .. READONLY_ICON)
+  end
+
+  parts[#parts + 1] = ' '
+
+  return table.concat(parts)
 end
 
-local function modified()
-  return vim.bo.modified and hl('DiagnosticWarn', FILE_MODIFIED_ICON) or ''
-end
-
-local function readonly()
-  return vim.bo.readonly and hl('DiagnosticError', FILE_LOCKED_ICON) or ''
+local function position()
+  return ' %P '
 end
 
 function _G.render_statusline()
   -- local ok, statusline = pcall(function()
-  return strings.join_nonempty({
+  return table.concat({
     mode(),
     git_branch(),
     filename(),
-    readonly(),
-    modified(),
     diagnostics(),
     '%=',
     keymap(),
     -- Он не особо нужен этот список клиентов, так как они вручную включаются
-    -- lsp_clients(),
+    lsp_clients(),
     filetype(),
-    fileformat(),
-    encoding(),
     position(),
-  }, ' ')
+    linecol(),
+  })
   -- end)
 
   -- return ok and statusline or ''

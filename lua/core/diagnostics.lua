@@ -13,7 +13,7 @@ vim.diagnostic.config({
     --   return icons[diagnostic.severity]
     -- end,
     prefix = '',
-    -- severity = vim.diagnostic.severity.WARN,
+    severity = vim.diagnostic.severity.WARN,
   },
   -- signs = {
   --   severity = vim.diagnostic.severity.WARN,
