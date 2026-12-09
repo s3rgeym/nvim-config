@@ -156,6 +156,13 @@ local function filename()
   return ' %<%f' .. modified .. readonly .. ' '
 end
 
+local function encoding()
+  local enc = vim.bo.fileencoding ~= '' and vim.bo.fileencoding
+    or vim.o.encoding
+  local fmt = vim.bo.fileformat ~= '' and vim.bo.fileformat or vim.o.fileformat
+  return string.format(' %s[%s] ', enc, fmt)
+end
+
 local function position()
   return ' %P %l:%02c '
 end
@@ -171,6 +178,7 @@ function _G.render_statusline()
     -- Он не особо нужен этот список клиентов, так как они вручную включаются
     lsp_clients(),
     filetype(),
+    encoding(),
     position(),
   })
   -- end)
