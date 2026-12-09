@@ -1,7 +1,7 @@
 ## Минималистичный конфиг Neovim
 
 <p align="center">
-  <img width="75%" alt="image" src="https://github.com/user-attachments/assets/0cfcd994-52cf-474e-bd4d-39d0d856a192" />
+  <img width="65%" alt="image" src="https://github.com/user-attachments/assets/cb716fc1-ef77-4e9b-8319-f9dc91776c8e" />
 </p>
 
 ### Описание
