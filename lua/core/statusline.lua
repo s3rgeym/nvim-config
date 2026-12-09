@@ -229,11 +229,11 @@ local function filename()
   local parts = { ' %<%f' }
 
   if bo.modified then
-    parts[#parts + 1] = hl('DiagnosticWarn', ' ' .. MODIFIED_ICON)
+    parts[#parts + 1] = ' ' .. hl('DiagnosticWarn', MODIFIED_ICON)
   end
 
   if bo.readonly or not bo.modifiable then
-    parts[#parts + 1] = hl('DiagnosticError', ' ' .. READONLY_ICON)
+    parts[#parts + 1] = ' ' .. hl('DiagnosticError', READONLY_ICON)
   end
 
   parts[#parts + 1] = ' '
