@@ -1,17 +1,12 @@
 local api = vim.api
 local severity = vim.diagnostic.severity
 
-local DIAGNOSTIC_ERROR_ICON = ''
-local DIAGNOSTIC_HINT_ICON = ''
-local DIAGNOSTIC_INFO_ICON = ''
-local DIAGNOSTIC_WARN_ICON = ''
 local FILE_DEFAULT_ICON = ''
 local GIT_BRANCH_ICON = ''
 local KEYMAP_ICON = ''
 local LSP_ICON = ''
 local MODIFIED_ICON = '●'
 local READONLY_ICON = '󰌾'
--- local LINE_NUMBER_ICON = ''
 
 local function escape(value)
   return (value:gsub('%%', '%%%%'))
@@ -19,6 +14,20 @@ end
 
 local function hl(group, value)
   return '%#' .. group .. '#' .. value .. '%*'
+end
+
+local function icon_text(icon, text)
+  return text ~= '' and ('%s %s'):format(icon, text) or ''
+end
+
+local function join_nonempty(tbl)
+  local parts = {}
+  for _, v in ipairs(tbl) do
+    if v and v ~= '' then
+      parts[#parts + 1] = v
+    end
+  end
+  return table.concat(parts, ' ')
 end
 
 local group = api.nvim_create_augroup('StatusLine', { clear = true })
@@ -55,8 +64,9 @@ api.nvim_create_autocmd({ 'BufEnter', 'DirChanged' }, {
 })
 
 local function git_branch()
-  return (vim.b.git_branch and vim.b.git_branch ~= '')
-      and (' %s %s '):format(GIT_BRANCH_ICON, escape(vim.b.git_branch))
+  local branch = vim.b.git_branch
+  return (branch and branch ~= '')
+      and icon_text(GIT_BRANCH_ICON, escape(branch))
     or ''
 end
 
@@ -64,22 +74,18 @@ local function diagnostics()
   local severeties = {
     {
       severity = severity.ERROR,
-      icon = DIAGNOSTIC_ERROR_ICON,
       hl = 'DiagnosticError',
     },
     {
       severity = severity.WARN,
-      icon = DIAGNOSTIC_WARN_ICON,
       hl = 'DiagnosticWarn',
     },
     {
       severity = severity.INFO,
-      icon = DIAGNOSTIC_INFO_ICON,
       hl = 'DiagnosticInfo',
     },
     {
       severity = severity.HINT,
-      icon = DIAGNOSTIC_HINT_ICON,
       hl = 'DiagnosticHint',
     },
   }
@@ -91,11 +97,18 @@ local function diagnostics()
     local count = counts[item.severity] or 0
 
     if count > 0 then
-      parts[#parts + 1] = hl(item.hl, item.icon .. ' ' .. count)
+      parts[#parts + 1] = hl(item.hl, tostring(count))
     end
   end
 
-  return #parts > 0 and (' ' .. table.concat(parts, ' ') .. ' ') or ''
+  return #parts > 0 and table.concat(parts, ' ') or ''
+end
+
+local function keymap()
+  local name = vim.bo.iminsert == 1 and (vim.b.keymap_name or vim.bo.keymap)
+    or ''
+
+  return name ~= '' and icon_text(KEYMAP_ICON, escape(name)) or ''
 end
 
 local function lsp_clients()
@@ -109,14 +122,7 @@ local function lsp_clients()
     return ''
   end
 
-  return (' %s %s '):format(LSP_ICON, table.concat(names, ', '))
-end
-
-local function keymap()
-  local name = vim.bo.iminsert == 1 and (vim.b.keymap_name or vim.bo.keymap)
-    or ''
-
-  return name ~= '' and (' %s %s '):format(KEYMAP_ICON, escape(name)) or ''
+  return icon_text(LSP_ICON, table.concat(names, ', '))
 end
 
 local function filetype()
@@ -140,7 +146,7 @@ local function filetype()
     icon = hl(icon_hl, icon)
   end
 
-  return (' %s %s '):format(icon, escape(ft))
+  return icon_text(icon, ft)
 end
 
 local function filename()
@@ -154,37 +160,36 @@ local function filename()
       and ' ' .. hl('DiagnosticError', READONLY_ICON)
     or ''
 
-  return ' %<%f' .. modified .. readonly .. ' '
+  return '%<%f' .. modified .. readonly
 end
 
 local function encoding()
   local enc = vim.bo.fileencoding ~= '' and vim.bo.fileencoding
     or vim.o.encoding
   local fmt = vim.bo.fileformat ~= '' and vim.bo.fileformat or vim.o.fileformat
-  return (' %s[%s] '):format(enc, fmt)
+  return (enc ~= 'utf-8' or fmt ~= 'unix') and ('%s[%s]'):format(enc, fmt) or ''
 end
 
 local function position()
-  return ' %P %l:%02c '
+  return '%l:%02c %P'
 end
 
 function _G.render_statusline()
-  -- local ok, statusline = pcall(function()
-  return table.concat({
-    git_branch(),
+  local left = join_nonempty({
     filename(),
     diagnostics(),
-    '%=',
+    git_branch(),
+  })
+
+  local right = join_nonempty({
     keymap(),
-    -- Он не особо нужен этот список клиентов, так как они вручную включаются
     lsp_clients(),
     filetype(),
     encoding(),
     position(),
   })
-  -- end)
 
-  -- return ok and statusline or ''
+  return left .. '%= ' .. right
 end
 
 -- %{% ... %} в отличии от %{ ... } дополнительно разбирает форматирование
