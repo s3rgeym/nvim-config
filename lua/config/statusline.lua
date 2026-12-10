@@ -16,18 +16,8 @@ local function hl(group, value)
   return '%#' .. group .. '#' .. value .. '%*'
 end
 
-local function icon_text(icon, text)
-  return text ~= '' and ('%s %s'):format(icon, text) or ''
-end
-
-local function join_nonempty(tbl)
-  local parts = {}
-  for _, v in ipairs(tbl) do
-    if v and v ~= '' then
-      parts[#parts + 1] = v
-    end
-  end
-  return table.concat(parts, ' ')
+local function format_icon(icon, text)
+  return text ~= '' and (' %s %s '):format(icon, text) or ''
 end
 
 local group = api.nvim_create_augroup('StatusLine', { clear = true })
@@ -64,10 +54,8 @@ api.nvim_create_autocmd({ 'BufEnter', 'DirChanged' }, {
 })
 
 local function git_branch()
-  local branch = vim.b.git_branch
-  return (branch and branch ~= '')
-      and icon_text(GIT_BRANCH_ICON, escape(branch))
-    or ''
+  local branch = vim.b.git_branch or ''
+  return format_icon(GIT_BRANCH_ICON, escape(branch))
 end
 
 local function diagnostics()
@@ -101,14 +89,14 @@ local function diagnostics()
     end
   end
 
-  return #parts > 0 and table.concat(parts, ' ') or ''
+  return #parts > 0 and ' ' .. table.concat(parts, ' ') .. ' ' or ''
 end
 
 local function keymap()
   local name = vim.bo.iminsert == 1 and (vim.b.keymap_name or vim.bo.keymap)
     or ''
 
-  return name ~= '' and icon_text(KEYMAP_ICON, escape(name)) or ''
+  return name ~= '' and format_icon(KEYMAP_ICON, escape(name)) or ''
 end
 
 local function lsp_clients()
@@ -122,7 +110,7 @@ local function lsp_clients()
     return ''
   end
 
-  return icon_text(LSP_ICON, table.concat(names, ', '))
+  return format_icon(LSP_ICON, table.concat(names, ', '))
 end
 
 local function filetype()
@@ -146,7 +134,7 @@ local function filetype()
     icon = hl(icon_hl, icon)
   end
 
-  return icon_text(icon, ft)
+  return format_icon(icon, ft)
 end
 
 local function filename()
@@ -160,36 +148,33 @@ local function filename()
       and ' ' .. hl('DiagnosticError', READONLY_ICON)
     or ''
 
-  return '%<%f' .. modified .. readonly
+  return ' %<%f' .. modified .. readonly .. ' '
 end
 
 local function encoding()
   local enc = vim.bo.fileencoding ~= '' and vim.bo.fileencoding
     or vim.o.encoding
   local fmt = vim.bo.fileformat ~= '' and vim.bo.fileformat or vim.o.fileformat
-  return (enc ~= 'utf-8' or fmt ~= 'unix') and ('%s[%s]'):format(enc, fmt) or ''
+  return (enc ~= 'utf-8' or fmt ~= 'unix') and (' %s[%s] '):format(enc, fmt)
+    or ''
 end
 
 local function position()
-  return '%l:%02c %P'
+  return ' %l:%02c %P '
 end
 
 function _G.render_statusline()
-  local left = join_nonempty({
+  return table.concat({
+    git_branch(),
     filename(),
     diagnostics(),
-    git_branch(),
-  })
-
-  local right = join_nonempty({
+    '%=',
     keymap(),
     lsp_clients(),
     filetype(),
     encoding(),
     position(),
   })
-
-  return left .. '%= ' .. right
 end
 
 -- %{% ... %} в отличии от %{ ... } дополнительно разбирает форматирование
