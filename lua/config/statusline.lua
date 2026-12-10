@@ -17,10 +17,13 @@ api.nvim_create_autocmd({ 'BufEnter', 'DirChanged' }, {
     local buf = args.buf
     local name = api.nvim_buf_get_name(buf)
     local dir = vim.fs.dirname(name)
-    dir = vim.fn.isdirectory(dir) == 1 and dir or vim.fn.getcwd()
+    if vim.fn.isdirectory(dir) == 0 then
+      vim.b[buf].git_branch = ''
+      return
+    end
 
-    local seq = (vim.b[buf].git_branch_seq or 0) + 1
-    vim.b[buf].git_branch_seq = seq
+    local cur = (vim.b[buf].git_branch_seq or 0) + 1
+    vim.b[buf].git_branch_seq = cur
 
     vim.system({ 'git', 'branch', '--show-current' }, {
       text = true,
@@ -31,7 +34,7 @@ api.nvim_create_autocmd({ 'BufEnter', 'DirChanged' }, {
       vim.schedule(function()
         if
           api.nvim_buf_is_valid(buf)
-          and vim.b[buf].git_branch_seq == seq
+          and vim.b[buf].git_branch_seq == cur
           and vim.b[buf].git_branch ~= branch
         then
           vim.b[buf].git_branch = branch
