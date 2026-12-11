@@ -49,7 +49,7 @@ api.nvim_create_autocmd({ 'BufEnter', 'DirChanged' }, {
 
 local function git_branch()
   return (vim.b.git_branch and vim.b.git_branch ~= '')
-      and ('\u{e725} %s'):format(escape(vim.b.git_branch))
+      and (' \u{e725} %s '):format(escape(vim.b.git_branch))
     or ''
 end
 
@@ -66,12 +66,18 @@ local function diagnostics()
     table.insert(parts, hl('DiagnosticWarn', '\u{f071} ' .. warn))
   end
 
-  return table.concat(parts, ' ')
+  return #parts > 0 and (' ' .. table.concat(parts, ' ') .. ' ') or ''
 end
 
 local function keymap()
   -- Можно исп-ть vim.bo.keymap, кот. возвращает что-то типа russian-jcukenwin
-  return vim.bo.iminsert == 1 and ('\u{f11c} %s'):format(vim.b.keymap_name)
+  return vim.bo.iminsert == 1 and (' \u{f11c} %s '):format(vim.b.keymap_name)
+    or ''
+end
+
+local function filetype()
+  return (vim.bo.filetype and vim.bo.filetype ~= '')
+      and string.format(' %s ', vim.bo.filetype)
     or ''
 end
 
@@ -83,7 +89,7 @@ local function encoding()
     dos = '\u{e70f}', -- nf-dev-windows
     mac = '\u{f179}', -- nf-fa-apple
   })[vim.bo.fileformat] or vim.bo.fileformat
-  return string.format('%s %s', enc, icon)
+  return string.format(' %s %s ', enc, icon)
 end
 
 local function python_venv()
@@ -93,7 +99,7 @@ local function python_venv()
 
   local venv = vim.env.VIRTUAL_ENV or vim.env.CONDA_DEFAULT_ENV
   return (venv and venv ~= '')
-      and ('\u{e73c} %s'):format(vim.fn.fnamemodify(venv, ':t'))
+      and (' \u{e73c} %s '):format(vim.fn.fnamemodify(venv, ':t'))
     or ''
 end
 
@@ -108,7 +114,7 @@ local function lsp_clients()
     table.insert(names, client.name)
   end
 
-  return ('\u{f013} %s'):format(table.concat(names, ', '))
+  return (' \u{f013} %s '):format(table.concat(names, ', '))
 end
 
 local function join_nonempty(parts, sep)
@@ -125,19 +131,19 @@ function _G.render_statusline()
   local left = join_nonempty({
     git_branch(),
     python_venv(),
-    '%<%f%r%m',
+    ' %<%f%r%m ',
     diagnostics(),
-  }, ' \u{e0b1} ')
+  }, '\u{e0b1}')
 
   local right = join_nonempty({
     keymap(),
     lsp_clients(),
-    vim.bo.filetype,
+    filetype(),
     encoding(),
-    '%l:%02c %P',
-  }, ' \u{e0b3} ')
+    ' %l:%02c %P ',
+  }, '\u{e0b3}')
 
-  return left .. '%= ' .. right
+  return left .. '%=' .. right
 end
 
 -- %{% ... %} в отличии от %{ ... } дополнительно разбирает форматирование
