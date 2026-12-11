@@ -49,26 +49,21 @@ api.nvim_create_autocmd({ 'BufEnter', 'DirChanged' }, {
 
 local function git_branch()
   return (vim.b.git_branch and vim.b.git_branch ~= '')
-      and ('[%s]'):format(escape(vim.b.git_branch))
+      and ('\u{e725} %s'):format(escape(vim.b.git_branch))
     or ''
 end
 
 local function diagnostics()
-  local severety_hl = {
-    [severity.ERROR] = 'DiagnosticError',
-    [severity.WARN] = 'DiagnosticWarn',
-    [severity.INFO] = 'DiagnosticInfo',
-    [severity.HINT] = 'DiagnosticHint',
-  }
-
   local counts = vim.diagnostic.count(0)
-  local parts = {}
+  local err = counts[vim.diagnostic.severity.ERROR] or 0
+  local warn = counts[vim.diagnostic.severity.WARN] or 0
 
-  for level, hl_group in ipairs(severety_hl) do
-    local count = counts[level]
-    if count and count > 0 then
-      parts[#parts + 1] = hl(hl_group, tostring(count))
-    end
+  local parts = {}
+  if err > 0 then
+    table.insert(parts, hl('DiagnosticError', '\u{f00d} ' .. err))
+  end
+  if warn > 0 then
+    table.insert(parts, hl('DiagnosticWarn', '\u{f071} ' .. warn))
   end
 
   return table.concat(parts, ' ')
@@ -76,37 +71,73 @@ end
 
 local function keymap()
   -- Можно исп-ть vim.bo.keymap, кот. возвращает что-то типа russian-jcukenwin
-  return vim.bo.iminsert == 1 and vim.b.keymap_name or ''
+  return vim.bo.iminsert == 1 and ('\u{f11c} %s'):format(vim.b.keymap_name)
+    or ''
 end
 
 local function encoding()
   local enc = vim.bo.fileencoding ~= '' and vim.bo.fileencoding
     or vim.o.encoding
-  local fmt = vim.bo.fileformat ~= '' and vim.bo.fileformat or vim.o.fileformat
-  return ('%s[%s]'):format(enc, fmt)
+  local icon = ({
+    unix = '\u{f17c}', -- nf-fa-linux
+    dos = '\u{e70f}', -- nf-dev-windows
+    mac = '\u{f179}', -- nf-fa-apple
+  })[vim.bo.fileformat] or vim.bo.fileformat
+  return string.format('%s %s', enc, icon)
 end
 
-local function join_nonempty(items, sep)
-  local parts = {}
-  for _, v in ipairs(items) do
-    if v and v ~= '' then
-      parts[#parts + 1] = v
+local function python_venv()
+  if vim.bo.filetype ~= 'python' then
+    return ''
+  end
+
+  local venv = vim.env.VIRTUAL_ENV or vim.env.CONDA_DEFAULT_ENV
+  return (venv and venv ~= '')
+      and ('\u{e73c} %s'):format(vim.fn.fnamemodify(venv, ':t'))
+    or ''
+end
+
+local function lsp_clients()
+  local clients = vim.lsp.get_clients({ bufnr = 0 })
+  if #clients == 0 then
+    return ''
+  end
+
+  local names = {}
+  for _, client in ipairs(clients) do
+    table.insert(names, client.name)
+  end
+
+  return ('\u{f013} %s'):format(table.concat(names, ', '))
+end
+
+local function join_nonempty(parts, sep)
+  local res = {}
+  for _, part in ipairs(parts) do
+    if part and part ~= '' then
+      table.insert(res, tostring(part))
     end
   end
-  return table.concat(parts, sep)
+  return table.concat(res, sep)
 end
 
 function _G.render_statusline()
-  return join_nonempty({
+  local left = join_nonempty({
     git_branch(),
+    python_venv(),
     '%<%f%r%m',
     diagnostics(),
-    '%=',
+  }, ' \u{e0b1} ')
+
+  local right = join_nonempty({
     keymap(),
+    lsp_clients(),
     vim.bo.filetype,
     encoding(),
     '%l:%02c %P',
-  }, ' ')
+  }, ' \u{e0b3} ')
+
+  return left .. '%= ' .. right
 end
 
 -- %{% ... %} в отличии от %{ ... } дополнительно разбирает форматирование

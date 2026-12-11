@@ -29,7 +29,7 @@ require('oil').setup({
     enabled = true,
     timeout_ms = 5000,
     -- Сохранять файлы при изменении импортов
-    autosave_changes = false,
+    autosave_changes = true,
   },
   delete_to_trash = false,
 })

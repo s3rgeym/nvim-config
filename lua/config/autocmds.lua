@@ -154,11 +154,11 @@ vim.api.nvim_create_autocmd('FileType', {
     -- vim.opt_local.formatoptions:append('r')
     -- лучше прямо прописать опции, которые получатся
     vim.opt.formatoptions = {
-      c = true,
-      j = true,
-      o = true,
-      q = true,
-      r = true,
+      c = true, -- разбивать комментарий по textwidth при вводе
+      j = true, -- J для объединения комментариев
+      q = true, -- gq для запуска форматирования
+      -- o = true, -- создаст новую строку с комментарием после текущего по o/O
+      -- r = true, -- продолжать комментарий при на нажатии на Enter
     }
   end,
 })

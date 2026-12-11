@@ -71,6 +71,9 @@
 Системные зависимости:
 
 ```sh
+# Для поддержки capabilities.workspace.didChangeWatchedFiles
+sudo pacman -S inotify-tools
+
 # Lua: LSP + форматирование
 sudo pacman -S lua-language-server stylua
 

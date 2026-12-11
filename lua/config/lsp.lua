@@ -2,18 +2,33 @@
 -- `:lsp restart` — для перезагрузки
 local capabilities = vim.lsp.protocol.make_client_capabilities()
 
--- Neovim сам отслеживает изменение файлов, запрошенных LSP и уведомляет его
+--------------------------------------------------------------------------------
+-- Отслеживание изменений файлов
+--------------------------------------------------------------------------------
+
+-- Эти capabilities поддерживаются не всеми языковыми серверами
+
+-- Языковой сервер регистрирут паттерны типа **/*.ts, а редактор
+-- отслеживает изменения внешние файлов, уведомляя об этом сервер.
+-- Когда полезно? - При выполнении git checkout/git pull, mv же не будет
+-- работать потому как это две операции удаление и создание нового файла
+-- По умолчанию эта настройка отключена из-за большой нагрузки
+-- Судя по исходникам, требует установки inotify-tools?
+-- Смотри вывод :checkhealth vim.lsp
+-- Должно быть что-то: Filewatch backend: inotify
 capabilities.workspace.didChangeWatchedFiles.dynamicRegistration = true
 
--- Сообщаем что клиент (плагин типа oil.nvim) может уведомлять об изменении файловой системы
+-- Аналогичный механизм, но тут редактор через плагины изменяет файлы и
+-- уведомляет об этом
+-- сервер... Переименование импортов работает через него.
 capabilities.workspace.fileOperations = {
   dynamicRegistration = true,
-  didCreate = true,
-  willCreate = true,
+  -- didCreate = true,
+  -- willCreate = true,
   didRename = true,
   willRename = true,
-  didDelete = true,
-  willDelete = true,
+  -- didDelete = true,
+  -- willDelete = true,
 }
 
 -- Настройки для всех серверов
@@ -26,6 +41,8 @@ vim.lsp.config('*', { capabilities = capabilities })
 -- vim.lsp.semantic_tokens.enable(false)
 
 -- Уровень логирования
+-- Сообщения можно посмотреть через :log lsp
+-- Можно временно повысить уровень логирования :lua vim.lsp.log.set_level('debug')
 vim.lsp.log.set_level('WARN')
 
 -- ========================= LSP-серверы =========================
@@ -115,6 +132,11 @@ vim.api.nvim_create_autocmd('LspAttach', {
   callback = function(args)
     local client = assert(vim.lsp.get_client_by_id(args.data.client_id))
     local bufnr = args.buf
+
+    -- gqq не будет без этого работать, так как по умолчанию на это сочетание
+    -- вешается форматирование через lsp
+    vim.bo[bufnr].formatexpr = nil
+
     local function bufmap(lhs, rhs, opts, modes)
       local options = vim.tbl_extend('force', {
         silent = true,
