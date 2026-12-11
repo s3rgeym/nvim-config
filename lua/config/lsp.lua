@@ -2,10 +2,19 @@
 -- `:lsp restart` — для перезагрузки
 local capabilities = vim.lsp.protocol.make_client_capabilities()
 
--- Эта настройка отвечает за отслеживание изменений файлов в рабочем пространстве.
--- Для автоматического переименования файлов дополнительно нужна поддержка
--- со стороны файлового менеджера и LSP-сервера.
+-- Neovim сам отслеживает изменение файлов, запрошенных LSP и уведомляет его
 capabilities.workspace.didChangeWatchedFiles.dynamicRegistration = true
+
+-- Сообщаем что клиент (плагин типа oil.nvim) может уведомлять об изменении файловой системы
+capabilities.workspace.fileOperations = {
+  dynamicRegistration = true,
+  didCreate = true,
+  willCreate = true,
+  didRename = true,
+  willRename = true,
+  didDelete = true,
+  willDelete = true,
+}
 
 -- Настройки для всех серверов
 -- Эти настройки применяются при подключении к LSP-серверу
