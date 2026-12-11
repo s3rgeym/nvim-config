@@ -78,29 +78,35 @@ map(
 )
 
 -- Окна
-map('n', '<C-h>', '<C-w>h', { desc = 'Left window' })
-map('n', '<C-j>', '<C-w>j', { desc = 'Lower window' })
-map('n', '<C-k>', '<C-w>k', { desc = 'Upper window' })
-map('n', '<C-l>', '<C-w>l', { desc = 'Right window' })
+-- Ctrl+l с версии 0.13 используется для очистки мультикурсоров
+map('n', '<C-Left>', '<C-w>h', { desc = 'Left window' })
+map('n', '<C-Down>', '<C-w>j', { desc = 'Lower window' })
+map('n', '<C-Up>', '<C-w>k', { desc = 'Upper window' })
+map('n', '<C-Right>', '<C-w>l', { desc = 'Right window' })
 
 -- Терминал
-map('t', '<C-h>', '<cmd>wincmd h<CR>', { desc = 'Left window' })
-map('t', '<C-j>', '<cmd>wincmd j<CR>', { desc = 'Lower window' })
-map('t', '<C-k>', '<cmd>wincmd k<CR>', { desc = 'Upper window' })
-map('t', '<C-l>', '<cmd>wincmd l<CR>', { desc = 'Right window' })
+map('t', '<C-Left>', '<cmd>wincmd h<CR>', { desc = 'Left window' })
+map('t', '<C-Down>', '<cmd>wincmd j<CR>', { desc = 'Lower window' })
+map('t', '<C-Up>', '<cmd>wincmd k<CR>', { desc = 'Upper window' })
+map('t', '<C-Right>', '<cmd>wincmd l<CR>', { desc = 'Right window' })
 
-map('n', '<C-Up>', '<cmd>resize +2<cr>', {
-  desc = 'Increase window height',
-})
-map('n', '<C-Down>', '<cmd>resize -2<cr>', {
-  desc = 'Decrease window height',
-})
-map('n', '<C-Left>', '<cmd>vertical resize -2<cr>', {
-  desc = 'Decrease window width',
-})
+-- Изменение размера окна
+map('n', '<C-S-Up>', '<cmd>resize +2<cr>', { desc = 'Increase window height' })
 map(
   'n',
-  '<C-Right>',
+  '<C-S-Down>',
+  '<cmd>resize -2<cr>',
+  { desc = 'Decrease window height' }
+)
+map(
+  'n',
+  '<C-S-Left>',
+  '<cmd>vertical resize -2<cr>',
+  { desc = 'Decrease window width' }
+)
+map(
+  'n',
+  '<C-S-Right>',
   '<cmd>vertical resize +2<cr>',
   { desc = 'Increase window width' }
 )
@@ -203,7 +209,7 @@ map(
 )
 
 -- В neovim 0.13 появится для этого ZR
-map('n', '<leader>R', vim.cmd.restart, { desc = 'Restart Neovim' })
+-- map('n', '<leader>R', vim.cmd.restart, { desc = 'Restart Neovim' })
 
 -- Диагностика
 -- <C-w>d
@@ -226,6 +232,14 @@ map('n', '<leader>co', '<cmd>copen<CR>', { desc = 'Open quickfix' })
 -- Сессии
 map('n', '<leader>ss', '<Cmd>mksession!<cr>', { desc = 'Save session' })
 map('n', '<leader>sl', '<Cmd>source Session.vim<cr>', { desc = 'Load session' })
+
+-- Работа с директориями
+-- map('n', '-', '<Plug>(nvim-dir-up)', { desc = 'Open parent directory' })
+
+map('n', '<leader>cd', function()
+  local dir = vim.fn.expand('%:p:h')
+  vim.cmd.bcd(vim.fn.fnameescape(dir))
+end, { desc = 'Set buffer CWD to current file directory' })
 
 -- Прочее
 map('n', '<leader>tw', '<cmd>set wrap!<CR>', { desc = 'Toggle wrap' })
