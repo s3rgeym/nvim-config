@@ -204,6 +204,12 @@ local function position(hl_group)
   return hl(hl_group, ' %l:%02c ')
 end
 
+local function filename()
+  local modified = vim.bo.modified and hl('DiagnosticWarn', ' ●') or ''
+  local readonly = vim.bo.readonly and hl('DiagnosticError', ' \u{f023}') or ''
+  return ' %<%f' .. modified .. readonly .. ' '
+end
+
 -- local function join_nonempty(parts, sep)
 --   local res = {}
 --   for _, part in ipairs(parts) do
@@ -220,7 +226,7 @@ function _G.render_statusline()
     mode(info),
     git_branch(),
     python_venv(),
-    ' %<%f%r%m ',
+    filename(),
     diagnostics(),
     '%=',
     keymap(),

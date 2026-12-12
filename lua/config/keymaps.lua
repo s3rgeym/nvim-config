@@ -91,22 +91,17 @@ map('t', '<C-Up>', '<cmd>wincmd k<CR>', { desc = 'Upper window' })
 map('t', '<C-Right>', '<cmd>wincmd l<CR>', { desc = 'Right window' })
 
 -- Изменение размера окна
-map('n', '<C-S-Up>', '<cmd>resize +2<cr>', { desc = 'Increase window height' })
+map('n', '<S-Up>', '<cmd>resize +2<cr>', { desc = 'Increase window height' })
+map('n', '<S-Down>', '<cmd>resize -2<cr>', { desc = 'Decrease window height' })
 map(
   'n',
-  '<C-S-Down>',
-  '<cmd>resize -2<cr>',
-  { desc = 'Decrease window height' }
-)
-map(
-  'n',
-  '<C-S-Left>',
+  '<S-Left>',
   '<cmd>vertical resize -2<cr>',
   { desc = 'Decrease window width' }
 )
 map(
   'n',
-  '<C-S-Right>',
+  '<S-Right>',
   '<cmd>vertical resize +2<cr>',
   { desc = 'Increase window width' }
 )
