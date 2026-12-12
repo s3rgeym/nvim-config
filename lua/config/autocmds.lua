@@ -149,10 +149,6 @@ vim.api.nvim_create_autocmd('FileType', {
   group = formatoptions_group,
   desc = 'Set format options',
   callback = function()
-    -- vim.opt_local.formatoptions:append('l')
-    -- vim.opt_local.formatoptions:append('o')
-    -- vim.opt_local.formatoptions:append('r')
-    -- лучше прямо прописать опции, которые получатся
     vim.opt.formatoptions = {
       c = true, -- разбивать комментарий по textwidth при вводе
       j = true, -- J для объединения комментариев

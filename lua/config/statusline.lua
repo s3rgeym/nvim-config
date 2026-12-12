@@ -1,5 +1,4 @@
 local api = vim.api
-local severity = vim.diagnostic.severity
 
 local function escape(value)
   return (value:gsub('%%', '%%%%'))
@@ -9,8 +8,73 @@ local function hl(group, value)
   return '%#' .. group .. '#' .. value .. '%*'
 end
 
+local function relative_luminance(color)
+  local function channel(shift)
+    local c = math.floor(color / shift) % 0x100 / 255
+    if c <= 0.03928 then
+      return c / 12.92
+    end
+    return ((c + 0.055) / 1.055) ^ 2.4
+  end
+
+  local r = channel(0x10000)
+  local g = channel(0x100)
+  local b = channel(0x1)
+
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+end
+
+local function contrast_ratio(c1, c2)
+  local l1 = relative_luminance(c1)
+  local l2 = relative_luminance(c2)
+  local lighter = math.max(l1, l2)
+  local darker = math.min(l1, l2)
+  return (lighter + 0.05) / (darker + 0.05)
+end
+
+local function get_more_contrast(background, color1, color2)
+  return contrast_ratio(background, color1)
+        >= contrast_ratio(background, color2)
+      and color1
+    or color2
+end
+
 -- clear=true нужен чтобы при рестатре, команды не добавились повторно
 local group = api.nvim_create_augroup('StatusLine', { clear = true })
+
+local function setup_highlights()
+  local hihglights = {
+    StlModeNormal = 'DiagnosticOk',
+    StlModeInsert = 'DiagnosticInfo',
+    StlModeVisual = 'Statement',
+    StlModeReplace = 'DiagnosticError',
+    StlModeCommand = 'DiagnosticWarn',
+    StlModeOther = 'DiagnosticHint',
+  }
+
+  local normal = api.nvim_get_hl(0, { name = 'Normal', link = false })
+
+  for name, source in pairs(hihglights) do
+    local background = api.nvim_get_hl(0, { name = source, link = false }).fg
+
+    api.nvim_set_hl(0, name, {
+      bold = true,
+      fg = get_more_contrast(
+        background,
+        normal.fg or 0xffffff,
+        normal.bg or 0x000000
+      ),
+      bg = background,
+    })
+  end
+end
+
+setup_highlights()
+
+api.nvim_create_autocmd('ColorScheme', {
+  group = group,
+  callback = setup_highlights,
+})
 
 api.nvim_create_autocmd({ 'BufEnter', 'DirChanged' }, {
   group = group,
@@ -82,14 +146,14 @@ local function filetype()
 end
 
 local function encoding()
-  local enc = vim.bo.fileencoding ~= '' and vim.bo.fileencoding
-    or vim.o.encoding
   local icon = ({
     unix = '\u{f17c}', -- nf-fa-linux
     dos = '\u{e70f}', -- nf-dev-windows
     mac = '\u{f179}', -- nf-fa-apple
   })[vim.bo.fileformat] or vim.bo.fileformat
-  return string.format(' %s %s ', enc, icon)
+  local enc = vim.bo.fileencoding ~= '' and vim.bo.fileencoding
+    or vim.o.encoding
+  return string.format(' %s %s ', icon, enc)
 end
 
 local function python_venv()
@@ -114,36 +178,58 @@ local function lsp_clients()
     table.insert(names, client.name)
   end
 
-  return (' \u{f013} %s '):format(table.concat(names, ', '))
+  return string.format(' \u{f013} %s ', table.concat(names, ', '))
 end
 
-local function join_nonempty(parts, sep)
-  local res = {}
-  for _, part in ipairs(parts) do
-    if part and part ~= '' then
-      table.insert(res, tostring(part))
-    end
-  end
-  return table.concat(res, sep)
+local function mode_info()
+  local modes = {
+    n = { label = 'NORMAL', hl_group = 'StlModeNormal' },
+    i = { label = 'INSERT', hl_group = 'StlModeInsert' },
+    v = { label = 'VISUAL', hl_group = 'StlModeVisual' },
+    V = { label = 'V-LINE', hl_group = 'StlModeVisual' }, -- Shift-V
+    ['\22'] = { label = 'V-BLOCK', hl_group = 'StlModeVisual' }, -- Ctrl-V (Visual block)
+    R = { label = 'REPLACE', hl_group = 'StlModeReplace' },
+    c = { label = 'COMMAND', hl_group = 'StlModeCommand' },
+    t = { label = 'TERMINAL', hl_group = 'StlModeOther' },
+  }
+  local m = vim.api.nvim_get_mode().mode
+  return modes[m:sub(1, 1)] or { label = m:upper(), hl_group = 'StlModeOther' }
 end
+
+local function mode(info)
+  return hl(info.hl_group, string.format(' %s ', info.label))
+end
+
+local function position(hl_group)
+  return hl(hl_group, ' %l:%02c ')
+end
+
+-- local function join_nonempty(parts, sep)
+--   local res = {}
+--   for _, part in ipairs(parts) do
+--     if part and part ~= '' then
+--       table.insert(res, tostring(part))
+--     end
+--   end
+--   return table.concat(res, sep)
+-- end
 
 function _G.render_statusline()
-  local left = join_nonempty({
+  local info = mode_info()
+  return table.concat({
+    mode(info),
     git_branch(),
     python_venv(),
     ' %<%f%r%m ',
     diagnostics(),
-  }, '\u{e0b1}')
-
-  local right = join_nonempty({
+    '%=',
     keymap(),
     lsp_clients(),
     filetype(),
     encoding(),
-    ' %l:%02c %P ',
-  }, '\u{e0b3}')
-
-  return left .. '%=' .. right
+    ' %P ',
+    position(info.hl_group),
+  })
 end
 
 -- %{% ... %} в отличии от %{ ... } дополнительно разбирает форматирование

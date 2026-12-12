@@ -16,6 +16,7 @@ local capabilities = vim.lsp.protocol.make_client_capabilities()
 -- Судя по исходникам, требует установки inotify-tools?
 -- Смотри вывод :checkhealth vim.lsp
 -- Должно быть что-то: Filewatch backend: inotify
+-- :lua =require('vim._watch').active()
 capabilities.workspace.didChangeWatchedFiles.dynamicRegistration = true
 
 -- Аналогичный механизм, но тут редактор через плагины изменяет файлы и
